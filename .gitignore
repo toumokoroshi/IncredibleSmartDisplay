@@ -5,6 +5,7 @@ coverage/
 vite-dev*.log
 temp-scaffold/
 server/generated/
+server/local.env
 private-pet-photos/
 .claude/settings.local.json
 .mcp.json

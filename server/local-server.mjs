@@ -3,7 +3,7 @@ import { readFile } from "node:fs/promises";
 import { dirname, extname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { generateNewsJson } from "../scripts/generate-news-json.mjs";
-import { generateTrafficJsonFromEnv } from "../scripts/generate-traffic-json.mjs";
+import { generateOdptTrafficJsonFromEnv } from "../scripts/generate-traffic-json-from-odpt.mjs";
 
 // LAN-only feeds. NHK headlines must not be committed or deployed to GitHub Pages
 // (redistribution is not clearly licensed), so the generated output lives in
@@ -44,6 +44,10 @@ const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const distDir = resolve(repoRoot, "dist");
 const generatedDataDir = resolve(repoRoot, "server", "generated", "data");
 
+// server/local.env (gitignored) holds ODPT_CENTER_CONSUMER_KEY / ODPT_CHALLENGE_CONSUMER_KEY. It is optional:
+// operators can also export these in the shell before running `npm run serve:local`.
+loadLocalEnvFileIfPresent(resolve(repoRoot, "server", "local.env"));
+
 const config = {
   host: process.env.LOCAL_SERVER_HOST ?? "0.0.0.0",
   newsRefreshMinutes: parsePositiveInteger(process.env.NEWS_REFRESH_MINUTES, 30),
@@ -66,12 +70,10 @@ const jobs = [
       }),
   },
   {
-    // Placeholder source: regenerates from data-sources/traffic.manual.json until the
-    // ODPT fetcher lands. Swap `run` to the ODPT-backed generator; keep everything else.
     intervalMinutes: config.trafficRefreshMinutes,
     name: "traffic",
     run: () =>
-      generateTrafficJsonFromEnv({
+      generateOdptTrafficJsonFromEnv({
         ...process.env,
         TRAFFIC_OUTPUT_PATH: resolve(generatedDataDir, "traffic.json"),
       }),
@@ -194,6 +196,16 @@ async function warnIfDistMissing() {
   const indexBody = await readFile(resolve(distDir, "index.html")).catch(() => undefined);
   if (indexBody === undefined) {
     console.warn("[local-server] dist/index.html not found. Run `npm run build` first.");
+  }
+}
+
+function loadLocalEnvFileIfPresent(path) {
+  try {
+    process.loadEnvFile(path);
+  } catch (error) {
+    if (error?.code !== "ENOENT") {
+      throw error;
+    }
   }
 }
 

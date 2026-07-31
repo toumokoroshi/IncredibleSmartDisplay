@@ -532,22 +532,44 @@ The local server defaults to NHK RSS (cat0 主要 + cat5 経済). NHK headlines 
 `news.json` must never be committed or deployed to GitHub Pages (public redistribution of NHK headlines is not
 clearly licensed). `NEWS_FEEDS_JSON` overrides the feed list.
 
-### Traffic: ODPT plan (registration pending)
+### Traffic: ODPT fetcher (implemented 2026-07-31)
 
-Required lines changed to 東急目黒線 / 都営三田線 / JR山手線 (dashboard.config.ts still lists the old 8 lines; update it
-together with the ODPT fetcher). Source survey (2026-07-18):
+Required lines: 都営三田線 / 東急目黒線 / JR山手線 (`dashboard.config.ts` line ids `toei-mita` / `tokyu-meguro` /
+`jr-east-yamanote`). Source survey (2026-07-18) and live verification (2026-07-31):
 
-- 都営三田線: ODPT Center, permanent, CC BY.
-- 東急目黒線, JR山手線 (JR東日本アイステイションズ): ODPT チャレンジ2026 limited — data guaranteed only until the
-  challenge ends 2027-03-12; past challenges did terminate their APIs (2022 precedent). Register as developer only;
-  do NOT enter the contest (entry requires public release of the app, which conflicts with the privacy policy).
+- 都営三田線: ODPT Center, permanent, CC BY. Reachable via the JSON `odpt:TrainInformation` endpoint on
+  `api.odpt.org` with a Center consumerKey.
+- 東急目黒線, JR山手線: ODPT チャレンジ2026 limited — data guaranteed only until the challenge ends 2027-03-12; past
+  challenges did terminate their APIs (2022 precedent). These are reachable via the same JSON
+  `odpt:TrainInformation` vocab, but on a separate host `api-challenge.odpt.org` with a separate
+  Challenge2026 consumerKey (registered at challenge2026.odpt.org, developer registration only — do NOT enter the
+  contest, entry requires public release of the app which conflicts with the privacy policy). JR-East's realtime
+  data is also published as a GTFS-RT protobuf feed (`jreis_odpt_train_alert`), but the JSON endpoint covers what
+  this project needs, so no protobuf parsing was implemented.
 - No individual-accessible commercial API exists (NAVITIME/駅すぱあと restrict 運行情報 to corporate plans).
 - Fallback per line: 鉄道コム運行情報RSS (official aggregate feed); scraping official sites was evaluated and rejected
   (terms risk, maintenance cost, and silent-failure mode where a broken scraper renders as 平常運転).
 
-The traffic job currently regenerates from `data-sources/traffic.manual.json` as a placeholder; the ODPT fetcher
-replaces the job's `run` function once API keys arrive. Requirements for that fetcher: per-line pluggable sources,
-and stale detection — a fetch failure or stale upstream must surface as an error/stale state, never as implied 平常運転.
+ODPT has no shared status enum across operators: `odpt:trainInformationText` is free Japanese (and sometimes
+English) text, and each operator's "normal operation" wording differs (e.g. Toei: `現在、１５分以上の遅延はありません。`;
+Tokyu: `〜線は、平常通り運転しています。`; JR-East: `平常運転` / `Service on schedule`). `scripts/odpt-traffic-source.mjs`
+matches per-line normal-text patterns captured from live responses on 2026-07-31; anything that doesn't match is
+classified by keyword (`見合わせ`/`運休` → suspended, `遅延` → delayed, otherwise → unknown) rather than defaulting to
+normal. Those delay/suspension keyword patterns are an unverified hypothesis — no real incident was observed during
+implementation — and should be revisited once a real delay is seen.
+
+The traffic job in `server/local-server.mjs` calls `scripts/generate-traffic-json-from-odpt.mjs`
+(`fetchOdptTrafficSource` + the shared `writeTrafficJson` writer), fetching all 3 lines with `Promise.all` and
+per-line try/catch: a missing consumerKey, HTTP error, empty response, or malformed record surfaces that one line
+as `status: "unknown"` with a Japanese `detail`, without failing the other lines or leaving stale data in place.
+`server/local.env` (gitignored, copy from `server/local.env.example`) holds `ODPT_CENTER_CONSUMER_KEY` and
+`ODPT_CHALLENGE_CONSUMER_KEY`; `local-server.mjs` loads it via `process.loadEnvFile` if present, else falls back to
+already-exported shell env vars. Request URLs (which carry `acl:consumerKey` as a query parameter) are never logged
+or included in generated JSON, per the no-secrets-in-logs rule in AGENTS.md.
+
+`data-sources/traffic.manual.json` (consumed by the unrelated GitHub Pages demo build via `npm run generate-traffic`,
+which is not wired to ODPT) was updated to the same 3 line ids as unknown/placeholder entries so that build doesn't
+regress to an empty traffic widget after the `dashboard.config.ts` line-id change.
 
 ## 18. News detail full-summary overlay (2026-07-19)
 

@@ -18,6 +18,10 @@ export async function generateTrafficJsonFromEnv(env = process.env) {
 
 export async function generateTrafficJson({ generatedAtDate, inputPath, outputPath }) {
   const source = JSON.parse(await readFile(inputPath, "utf8"));
+  return writeTrafficJson({ generatedAtDate, outputPath, source });
+}
+
+export async function writeTrafficJson({ generatedAtDate, outputPath, source }) {
   const data = buildTrafficData(source, generatedAtDate);
 
   await mkdir(dirname(outputPath), { recursive: true });
