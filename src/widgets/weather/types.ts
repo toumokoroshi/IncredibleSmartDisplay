@@ -1,66 +1,26 @@
-export type WeatherSettings = {
-  // Keep providers explicit because APIs that require secrets, such as Google Weather,
-  // should be routed through a server boundary instead of being called directly from the browser.
-  provider: "openMeteo";
-  latitude: number;
-  longitude: number;
-  locationName: string;
-  units: "metric";
-  showTomorrow: boolean;
-  showHumidity: boolean;
-  showWind: boolean;
-};
+import type { z } from "zod";
 
-export type WeatherData = {
-  locationName: string;
-  currentTempC: number;
-  apparentTempC?: number;
-  highTempC?: number;
-  lowTempC?: number;
-  conditionLabel: string;
-  conditionCode?: number;
-  displayCondition?: WeatherDisplayCondition;
-  todayCondition?: WeatherDisplayCondition;
-  humidityPercent?: number;
-  windSpeedKph?: number;
-  windDirectionDeg?: number;
-  precipitationProbabilityPercent?: number;
-  todayPrecipitationProbabilityPercent?: number;
-  todayMaxWindSpeedKph?: number;
-  dailyForecast?: WeatherDailySummary[];
-  hourlyForecast?: WeatherHourlyPoint[];
-  updatedAt: string;
-};
+import type {
+  weatherConditionKindSchema,
+  weatherDailySummarySchema,
+  weatherDataSchema,
+  weatherDisplayConditionSchema,
+  weatherHourlyPointSchema,
+  weatherModifierSchema,
+  weatherSettingsSchema,
+  weatherTransitionSchema,
+} from "./schema";
 
-export type WeatherDailySummary = {
-  label: string;
-  date?: string;
-  condition?: WeatherDisplayCondition;
-  highTempC?: number;
-  lowTempC?: number;
-  apparentHighTempC?: number;
-  apparentLowTempC?: number;
-  precipitationProbabilityPercent?: number;
-  maxWindSpeedKph?: number;
-  humidityPercent?: number;
-  windDirectionDeg?: number;
-  uvIndexMax?: number;
-  sunrise?: string;
-  sunset?: string;
-};
+export type WeatherSettings = z.infer<typeof weatherSettingsSchema>;
+export type WeatherData = z.infer<typeof weatherDataSchema>;
+export type WeatherDailySummary = z.infer<typeof weatherDailySummarySchema>;
+export type WeatherHourlyPoint = z.infer<typeof weatherHourlyPointSchema>;
+export type WeatherConditionKind = z.infer<typeof weatherConditionKindSchema>;
+export type WeatherTransition = z.infer<typeof weatherTransitionSchema>;
+export type WeatherModifier = z.infer<typeof weatherModifierSchema>;
+export type WeatherDisplayCondition = z.infer<typeof weatherDisplayConditionSchema>;
 
-export type WeatherHourlyPoint = {
-  time: string;
-  tempC: number;
-  apparentTempC?: number;
-  condition?: WeatherDisplayCondition;
-  windSpeedKph?: number;
-  windDirectionDeg?: number;
-  humidityPercent?: number;
-  precipitationProbabilityPercent?: number;
-  precipitationMm?: number;
-};
-
+// Display-only shapes derived inside the widget; they are not part of the WidgetData contract.
 export type WeatherSunEventPoint = {
   time: string;
   event: "sunrise" | "sunset";
@@ -73,32 +33,4 @@ export type WeatherTimelinePoint =
 export type WeatherInsight = {
   badge: string;
   label: string;
-};
-
-export type WeatherConditionKind =
-  | "clear"
-  | "mostlyClear"
-  | "partlyCloudy"
-  | "overcast"
-  | "fog"
-  | "drizzle"
-  | "rain"
-  | "heavyRain"
-  | "snow"
-  | "heavySnow"
-  | "sleet"
-  | "thunderstorm"
-  | "unknown";
-
-export type WeatherTransition = "stable" | "then" | "occasional" | "temporary";
-
-export type WeatherModifier = "rainChance" | "thunder" | "strongWind";
-
-export type WeatherDisplayCondition = {
-  kind: WeatherConditionKind;
-  label: string;
-  transition: WeatherTransition;
-  secondaryKind?: WeatherConditionKind;
-  modifiers: WeatherModifier[];
-  isDaytime: boolean;
 };
