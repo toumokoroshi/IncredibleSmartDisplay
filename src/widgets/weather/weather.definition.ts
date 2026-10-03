@@ -85,4 +85,5 @@ export const weatherDefinition = {
   validateData: (data: unknown): data is WeatherData => weatherDataSchema.safeParse(data).success,
   isEmpty: () => false,
   detailDisplayMode: "weather",
+  refreshAtMidnight: true,
 } as const;

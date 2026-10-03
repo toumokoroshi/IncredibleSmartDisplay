@@ -25,11 +25,15 @@ function resolveHighlightedType(displayMode: DisplayMode) {
 export function DashboardShell() {
   const { displayMode, executeCommand, headerStatus, widgetStatuses } = useDashboardContext();
   const { widgets } = useMemo(() => validateDashboardConfig(), []);
+  const midnightRefreshWidgetIds = useMemo(
+    () => widgets.filter((widget) => widgetRegistry[widget.type]?.refreshAtMidnight === true).map((widget) => widget.id),
+    [widgets],
+  );
   const highlightedType = resolveHighlightedType(displayMode);
   const visibleWidgets = highlightedType === null ? widgets : widgets.filter((widget) => widget.type === highlightedType);
   useAutoReload(dashboardConfig.app.autoReload);
   useOnlineRefresh(widgets, widgetStatuses);
-  useMidnightRefresh(widgets);
+  useMidnightRefresh(midnightRefreshWidgetIds);
 
   const refreshVisibleWidgets = () => {
     executeCommand({ type: "REFRESH_WIDGETS", widgetIds: visibleWidgets.map((widget) => widget.id) });

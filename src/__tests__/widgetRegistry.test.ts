@@ -15,4 +15,11 @@ describe("widget registry", () => {
     expect(widgetRegistry.petPhoto.detailDisplayMode).toBe("petPhoto");
     expect(widgetRegistry.stocks.detailDisplayMode).toBe("stocks");
   });
+
+  it("refreshes only date-dependent widgets at midnight", () => {
+    const midnightTypes = Object.entries(widgetRegistry)
+      .filter(([, definition]) => definition.refreshAtMidnight === true)
+      .map(([type]) => type);
+    expect(midnightTypes.sort()).toEqual(["calendar", "weather"]);
+  });
 });

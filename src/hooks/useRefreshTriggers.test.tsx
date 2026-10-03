@@ -48,28 +48,24 @@ describe("refresh trigger hooks", () => {
     expect(invalidate).not.toHaveBeenCalledWith({ queryKey: ["widget-data", "traffic-main"] });
   });
 
-  it("refreshes only weather and calendar at midnight", () => {
+  it("refreshes the given widgets at midnight", () => {
     const oneSecondBeforeLocalMidnight = new Date("2026-05-20T12:00:00.000");
     oneSecondBeforeLocalMidnight.setHours(23, 59, 59, 0);
     vi.setSystemTime(oneSecondBeforeLocalMidnight);
     const queryClient = new QueryClient();
     const invalidate = vi.spyOn(queryClient, "invalidateQueries");
+    const widgetIds = ["weather-main", "calendar-main"];
 
-    renderWithQueryClient(
-      () =>
-        useMidnightRefresh([
-          { id: "weather-main", type: "weather" },
-          { id: "calendar-main", type: "calendar" },
-          { id: "traffic-main", type: "traffic" },
-        ]),
-      queryClient,
-    );
+    renderWithQueryClient(() => useMidnightRefresh(widgetIds), queryClient);
 
-    vi.advanceTimersByTime(1000);
+    vi.advanceTimersByTime(999);
+    expect(invalidate).not.toHaveBeenCalled();
 
+    vi.advanceTimersByTime(1);
+
+    expect(invalidate).toHaveBeenCalledTimes(2);
     expect(invalidate).toHaveBeenCalledWith({ queryKey: ["widget-data", "weather-main"] });
     expect(invalidate).toHaveBeenCalledWith({ queryKey: ["widget-data", "calendar-main"] });
-    expect(invalidate).not.toHaveBeenCalledWith({ queryKey: ["widget-data", "traffic-main"] });
   });
 
   it("reloads the app after the configured interval", () => {

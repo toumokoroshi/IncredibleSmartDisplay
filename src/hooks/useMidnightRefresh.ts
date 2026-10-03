@@ -1,10 +1,7 @@
 import { useEffect } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 
-import type { WidgetConfig } from "../types/widget";
 import { getWidgetQueryKey } from "../utils/widgetQuery";
-
-const MIDNIGHT_REFRESH_TYPES = new Set(["weather", "calendar"]);
 
 function getMsUntilNextMidnight(now = new Date()) {
   const nextMidnight = new Date(now);
@@ -12,11 +9,11 @@ function getMsUntilNextMidnight(now = new Date()) {
   return nextMidnight.getTime() - now.getTime();
 }
 
-export function useMidnightRefresh(widgets: Pick<WidgetConfig, "id" | "type">[]) {
+export function useMidnightRefresh(widgetIds: string[]) {
   const queryClient = useQueryClient();
 
   useEffect(() => {
-    if (typeof window === "undefined") {
+    if (typeof window === "undefined" || widgetIds.length === 0) {
       return;
     }
 
@@ -24,10 +21,8 @@ export function useMidnightRefresh(widgets: Pick<WidgetConfig, "id" | "type">[])
 
     const schedule = () => {
       timeoutId = window.setTimeout(() => {
-        for (const widget of widgets) {
-          if (MIDNIGHT_REFRESH_TYPES.has(widget.type)) {
-            void queryClient.invalidateQueries({ queryKey: getWidgetQueryKey(widget.id) });
-          }
+        for (const widgetId of widgetIds) {
+          void queryClient.invalidateQueries({ queryKey: getWidgetQueryKey(widgetId) });
         }
         schedule();
       }, getMsUntilNextMidnight());
@@ -40,6 +35,5 @@ export function useMidnightRefresh(widgets: Pick<WidgetConfig, "id" | "type">[])
         window.clearTimeout(timeoutId);
       }
     };
-  }, [queryClient, widgets]);
+  }, [queryClient, widgetIds]);
 }
-

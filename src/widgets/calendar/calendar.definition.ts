@@ -59,4 +59,5 @@ export const calendarDefinition = {
   isEmpty: () => false,
   getCachePolicy: (settings: CalendarSettings) => (settings.provider === "workerJson" && settings.privateData === true ? "privateNoStore" : "publicPersistent"),
   detailDisplayMode: "calendar",
+  refreshAtMidnight: true,
 } as const;

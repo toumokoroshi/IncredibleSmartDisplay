@@ -77,6 +77,8 @@ export type WidgetDefinition<TSettings = unknown, TData = unknown> = {
   isEmpty: (data: TData) => boolean;
   getCachePolicy?: (settings: TSettings) => WidgetCachePolicy;
   detailDisplayMode?: DisplayMode;
+  // Date-dependent widgets refetch right after local midnight so "today" labels and forecasts roll over.
+  refreshAtMidnight?: boolean;
 };
 
 export type AnyWidgetDefinition = WidgetDefinition<any, any>;
