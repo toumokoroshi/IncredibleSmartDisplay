@@ -1,5 +1,5 @@
 import type { WidgetService } from "../../types/widget";
-import { fetchStaticJson, fetchWorkerJson } from "../jsonProvider";
+import { fetchStaticJson } from "../jsonProvider";
 import { optionalString } from "../validationGuards";
 import { mockStocksData } from "./mockData";
 import type { StocksData, StocksSettings } from "../../widgets/stocks";
@@ -49,26 +49,11 @@ async function fetchStaticJsonStocks(settings: Extract<StocksSettings, { provide
   return applyStocksSettings(payload, settings);
 }
 
-async function fetchWorkerJsonStocks(settings: Extract<StocksSettings, { provider: "workerJson" }>) {
-  const payload = await fetchWorkerJson({
-    failureMessagePrefix: "Failed to fetch stocks worker JSON",
-    invalidMessage: "Invalid stocks JSON",
-    url: settings.url,
-    validate: isStocksData,
-  });
-
-  return applyStocksSettings(payload, settings);
-}
-
 export function createStockService(): WidgetService<StocksSettings, StocksData> {
   return {
     async fetch(settings) {
       if (settings.provider === "staticJson") {
         return fetchStaticJsonStocks(settings);
-      }
-
-      if (settings.provider === "workerJson") {
-        return fetchWorkerJsonStocks(settings);
       }
 
       return applyStocksSettings(mockStocksData, settings);

@@ -102,7 +102,7 @@ describe("traffic service", () => {
     expect(data.lines[1]).toMatchObject({ id: "tokyo-metro-tozai", name: "Tozai", operator: "Metro" });
   });
 
-  it("fetches worker JSON as normalized TrafficData without exposing worker internals", async () => {
+  it("returns exactly the normalized TrafficData shape from static JSON", async () => {
     vi.mocked(fetch).mockResolvedValueOnce({
       json: async () => ({
         generatedAt: "2026-05-30T03:30:00.000Z",
@@ -126,16 +126,12 @@ describe("traffic service", () => {
         { id: "jr-chuo-rapid", name: "Chuo Rapid", operator: "JR", priority: 3 },
       ],
       maxItems: 8,
-      provider: "workerJson",
+      provider: "staticJson",
       showLineUpdatedAt: true,
-      url: "https://traffic-worker.example.test/traffic",
+      url: "/data/traffic.json",
     });
 
-    const [, init] = vi.mocked(fetch).mock.calls[0] as [string, RequestInit];
-    expect(fetch).toHaveBeenCalledWith("https://traffic-worker.example.test/traffic", expect.any(Object));
-    expect(init.cache).toBe("no-store");
-    expect(init.method).toBe("GET");
-    expect((init.headers as Headers).get("X-Requested-With")).toBe("XMLHttpRequest");
+    expect(fetch).toHaveBeenCalledWith("/data/traffic.json");
     expect(data).toEqual({
       generatedAt: "2026-05-30T03:30:00.000Z",
       lines: [
@@ -147,7 +143,7 @@ describe("traffic service", () => {
     });
   });
 
-  it("normalizes structured worker JSON errors", async () => {
+  it("normalizes structured JSON errors", async () => {
     vi.mocked(fetch).mockResolvedValueOnce({
       json: async () => ({ error: { code: "API_RATE_LIMIT", message: "Provider rate limited the request", retryable: true } }),
       ok: false,
@@ -160,41 +156,14 @@ describe("traffic service", () => {
       service.fetch({
         allowLocalOverride: true,
         maxItems: 8,
-        provider: "workerJson",
+        provider: "staticJson",
         showLineUpdatedAt: true,
-        url: "https://traffic-worker.example.test/traffic",
+        url: "/data/traffic.json",
       }),
     ).rejects.toMatchObject({
       code: "API_RATE_LIMIT",
       message: "Provider rate limited the request",
       retryable: true,
-    });
-  });
-
-  it("rejects malformed worker JSON traffic data", async () => {
-    vi.mocked(fetch).mockResolvedValueOnce({
-      json: async () => ({
-        lines: [{ id: "jr-yamanote", name: "Yamanote", providerSpecificStatus: "green" }],
-        updatedAt: "2026-05-30T12:30:00+09:00",
-      }),
-      ok: true,
-      status: 200,
-    } as Response);
-
-    const service = createTrafficService();
-
-    await expect(
-      service.fetch({
-        allowLocalOverride: true,
-        maxItems: 8,
-        provider: "workerJson",
-        showLineUpdatedAt: true,
-        url: "https://traffic-worker.example.test/traffic",
-      }),
-    ).rejects.toMatchObject({
-      code: "DATA_INVALID",
-      message: "Invalid traffic JSON",
-      retryable: false,
     });
   });
 

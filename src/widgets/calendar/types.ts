@@ -19,13 +19,7 @@ export type StaticJsonCalendarSettings = CalendarBaseSettings & {
   cacheBusterIntervalSec?: number;
 };
 
-export type WorkerJsonCalendarSettings = CalendarBaseSettings & {
-  privateData?: boolean;
-  provider: "workerJson";
-  url: string;
-};
-
-export type CalendarSettings = LocalDateCalendarSettings | MockCalendarSettings | StaticJsonCalendarSettings | WorkerJsonCalendarSettings;
+export type CalendarSettings = LocalDateCalendarSettings | MockCalendarSettings | StaticJsonCalendarSettings;
 
 export type CalendarData = {
   items: Array<{

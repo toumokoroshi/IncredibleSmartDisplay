@@ -20,8 +20,6 @@ type StaticJsonFetchOptions<TData> = Omit<JsonProviderFetchOptions<TData>, "init
   cacheBusterIntervalSec?: number;
 };
 
-type WorkerJsonFetchOptions<TData> = Omit<JsonProviderFetchOptions<TData>, "resolveUrl">;
-
 function createJsonProviderError(code: WidgetErrorCode, message: string, retryable: boolean): ServiceError {
   const error = new Error(message) as ServiceError;
   error.code = code;
@@ -128,25 +126,5 @@ export async function fetchStaticJson<TData>({
   return fetchJsonProvider({
     ...options,
     resolveUrl: (url) => appendCacheBuster(resolvePublicAssetPath(url), cacheBusterIntervalSec),
-  });
-}
-
-export async function fetchWorkerJson<TData>({
-  init,
-  ...options
-}: WorkerJsonFetchOptions<TData>): Promise<TData> {
-  const headers = new Headers(init?.headers);
-  if (!headers.has("X-Requested-With")) {
-    headers.set("X-Requested-With", "XMLHttpRequest");
-  }
-
-  return fetchJsonProvider({
-    ...options,
-    init: {
-      cache: "no-store",
-      method: "GET",
-      ...init,
-      headers,
-    },
   });
 }

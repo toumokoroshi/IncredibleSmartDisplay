@@ -73,7 +73,7 @@ describe("createCalendarService", () => {
     expect(result.items.map((item) => item.id)).toEqual(["today-1", "tomorrow-1"]);
   });
 
-  it("fetches and validates worker JSON calendar data", async () => {
+  it("applies calendar settings to static JSON without a cache buster", async () => {
     vi.mocked(fetch).mockResolvedValueOnce({
       json: async () => ({
         items: [
@@ -90,16 +90,12 @@ describe("createCalendarService", () => {
       daysAhead: 1,
       maxTodayEvents: 4,
       maxTomorrowEvents: 2,
-      provider: "workerJson",
+      provider: "staticJson",
       showAllDayEvents: true,
-      url: "https://example.test/calendar",
+      url: "/data/calendar.json",
     });
 
-    const [, init] = vi.mocked(fetch).mock.calls[0] as [string, RequestInit];
-    expect(fetch).toHaveBeenCalledWith("https://example.test/calendar", expect.any(Object));
-    expect(init.cache).toBe("no-store");
-    expect(init.method).toBe("GET");
-    expect((init.headers as Headers).get("X-Requested-With")).toBe("XMLHttpRequest");
+    expect(fetch).toHaveBeenCalledWith("/data/calendar.json");
     expect(result.items.map((item) => item.id)).toEqual(["today-1", "tomorrow-1"]);
   });
 
@@ -139,24 +135,5 @@ describe("createCalendarService", () => {
         url: "/data/calendar.json",
       }),
     ).rejects.toThrow("Failed to fetch calendar JSON: 404");
-  });
-
-  it("rejects failed worker JSON calendar responses", async () => {
-    vi.mocked(fetch).mockResolvedValueOnce({
-      json: async () => ({}),
-      ok: false,
-      status: 401,
-    } as Response);
-
-    await expect(
-      createCalendarService().fetch({
-        daysAhead: 2,
-        maxTodayEvents: 4,
-        maxTomorrowEvents: 2,
-        provider: "workerJson",
-        showAllDayEvents: true,
-        url: "https://example.test/calendar",
-      }),
-    ).rejects.toMatchObject({ code: "AUTH_ERROR", retryable: false });
   });
 });

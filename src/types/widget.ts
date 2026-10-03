@@ -31,8 +31,6 @@ export type WidgetError = {
   retryable?: boolean;
 };
 
-export type WidgetCachePolicy = "publicPersistent" | "privateNoStore";
-
 export type WidgetConfig<TSettings = unknown> = {
   id: WidgetId;
   type: string;
@@ -75,7 +73,6 @@ export type WidgetDefinition<TSettings = unknown, TData = unknown> = {
   cacheTtlHours: number;
   validateData: (data: unknown) => data is TData;
   isEmpty: (data: TData) => boolean;
-  getCachePolicy?: (settings: TSettings) => WidgetCachePolicy;
   detailDisplayMode?: DisplayMode;
   // Date-dependent widgets refetch right after local midnight so "today" labels and forecasts roll over.
   refreshAtMidnight?: boolean;

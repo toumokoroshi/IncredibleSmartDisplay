@@ -15,12 +15,7 @@ export type StaticJsonStocksSettings = StocksBaseSettings & {
   cacheBusterIntervalSec?: number;
 };
 
-export type WorkerJsonStocksSettings = StocksBaseSettings & {
-  provider: "workerJson";
-  url: string;
-};
-
-export type StocksSettings = MockStocksSettings | StaticJsonStocksSettings | WorkerJsonStocksSettings;
+export type StocksSettings = MockStocksSettings | StaticJsonStocksSettings;
 
 export type StocksData = {
   items: Array<{

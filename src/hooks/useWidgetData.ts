@@ -2,35 +2,22 @@ import { useEffect, useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
 
 import { useDashboardContext } from "../contexts/DashboardContext";
-import type { AnyWidgetDefinition, WidgetCachePolicy, WidgetError, WidgetStatus } from "../types/widget";
+import type { AnyWidgetDefinition, WidgetError, WidgetStatus } from "../types/widget";
 import { readWidgetCache, writeWidgetCache } from "../utils/cache";
 import { widgetQueryPolicy } from "../utils/queryPolicy";
 import { normalizeError } from "../utils/widgetError";
 import { getWidgetQueryKey } from "../utils/widgetQuery";
 import { resolveWidgetStatus } from "../utils/widgetStatus";
 
-function getCachePolicy(definition: AnyWidgetDefinition | undefined, settings: unknown): WidgetCachePolicy {
-  if (definition?.getCachePolicy === undefined || settings === undefined) {
-    return "publicPersistent";
-  }
-
-  return definition.getCachePolicy(settings);
-}
-
 export function useWidgetData(
   config: { id: string; type: string; refreshIntervalSec: number; settings?: unknown; settingsError?: string; unknownType?: boolean },
   definition?: AnyWidgetDefinition,
 ) {
   const { reportWidgetState } = useDashboardContext();
-  const cachePolicy = getCachePolicy(definition, config.settings);
   const cache = useMemo(() => {
-    if (cachePolicy !== "publicPersistent") {
-      return null;
-    }
-
     const cacheRecord = readWidgetCache<unknown>(config.id);
     return cacheRecord !== null && definition?.validateData(cacheRecord.data) === true ? cacheRecord : null;
-  }, [config.id, cachePolicy, definition]);
+  }, [config.id, definition]);
 
   const query = useQuery<unknown, WidgetError>({
     queryKey: getWidgetQueryKey(config.id),
@@ -40,9 +27,7 @@ export function useWidgetData(
       }
       const service = definition.createService();
       const result = await service.fetch(config.settings);
-      if (cachePolicy === "publicPersistent") {
-        writeWidgetCache(config.id, result, definition.cacheTtlHours);
-      }
+      writeWidgetCache(config.id, result, definition.cacheTtlHours);
       return result;
     },
     enabled: definition?.createService !== undefined && config.settingsError === undefined && config.unknownType === undefined,
@@ -50,7 +35,7 @@ export function useWidgetData(
     ...widgetQueryPolicy,
   });
 
-  const data = query.isError && cachePolicy === "privateNoStore" ? undefined : query.data ?? cache?.data;
+  const data = query.data ?? cache?.data;
   const isEmpty = data !== undefined && definition?.isEmpty(data) === true;
 
   const status: WidgetStatus = resolveWidgetStatus({

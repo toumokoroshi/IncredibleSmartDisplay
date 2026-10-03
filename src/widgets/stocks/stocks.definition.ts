@@ -22,11 +22,6 @@ export const stocksSettingsSchema = z.discriminatedUnion("provider", [
     provider: z.literal("staticJson"),
     url: z.string().min(1),
   }),
-  z.object({
-    ...stocksBaseSettingsSchema,
-    provider: z.literal("workerJson"),
-    url: z.string().min(1),
-  }),
 ]);
 
 const stocksDataSchema: z.ZodType<StocksData> = z.object({
