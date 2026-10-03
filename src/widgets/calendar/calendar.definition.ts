@@ -1,43 +1,7 @@
-import { z } from "zod";
-
 import { createCalendarService } from "../../services/calendar/calendarService";
 import { CalendarWidget } from "./CalendarWidget";
+import { calendarDataSchema, calendarSettingsSchema } from "./schema";
 import type { CalendarData } from "./types";
-
-const calendarBaseSettingsSchema = z.object({
-  daysAhead: z.number().int().nonnegative(),
-  maxTodayEvents: z.number().int().nonnegative(),
-  maxTomorrowEvents: z.number().int().nonnegative(),
-  showAllDayEvents: z.boolean(),
-});
-
-export const calendarSettingsSchema = z.discriminatedUnion("provider", [
-  calendarBaseSettingsSchema.extend({
-    provider: z.literal("localDate"),
-  }),
-  calendarBaseSettingsSchema.extend({
-    cacheBusterIntervalSec: z.number().int().positive().optional(),
-    provider: z.literal("staticJson"),
-    url: z.string().min(1),
-  }),
-]);
-
-const calendarDataSchema: z.ZodType<CalendarData> = z.object({
-  items: z.array(
-    z.object({
-      id: z.string(),
-      title: z.string(),
-      startsAt: z.string().refine((value) => Number.isNaN(Date.parse(value)) === false),
-      endsAt: z
-        .string()
-        .refine((value) => Number.isNaN(Date.parse(value)) === false)
-        .optional(),
-      isAllDay: z.boolean().optional(),
-      calendarName: z.string().optional(),
-      location: z.string().optional(),
-    }),
-  ),
-});
 
 export const calendarDefinition = {
   type: "calendar",

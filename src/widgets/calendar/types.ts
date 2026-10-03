@@ -1,30 +1,6 @@
-type CalendarBaseSettings = {
-  daysAhead: number;
-  maxTodayEvents: number;
-  maxTomorrowEvents: number;
-  showAllDayEvents: boolean;
-};
+import type { z } from "zod";
 
-export type LocalDateCalendarSettings = CalendarBaseSettings & {
-  provider: "localDate";
-};
+import type { calendarDataSchema, calendarSettingsSchema } from "./schema";
 
-export type StaticJsonCalendarSettings = CalendarBaseSettings & {
-  provider: "staticJson";
-  url: string;
-  cacheBusterIntervalSec?: number;
-};
-
-export type CalendarSettings = LocalDateCalendarSettings | StaticJsonCalendarSettings;
-
-export type CalendarData = {
-  items: Array<{
-    id: string;
-    title: string;
-    startsAt: string;
-    endsAt?: string;
-    isAllDay?: boolean;
-    calendarName?: string;
-    location?: string;
-  }>;
-};
+export type CalendarSettings = z.infer<typeof calendarSettingsSchema>;
+export type CalendarData = z.infer<typeof calendarDataSchema>;

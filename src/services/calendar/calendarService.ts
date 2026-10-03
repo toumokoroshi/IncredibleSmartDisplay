@@ -1,35 +1,7 @@
 import type { WidgetService } from "../../types/widget";
 import { fetchStaticJson } from "../jsonProvider";
-import { isIsoDateTimeString, optionalIsoDateTimeString, optionalString } from "../validationGuards";
+import { calendarDataSchema } from "../../widgets/calendar/schema";
 import type { CalendarData, CalendarSettings } from "../../widgets/calendar";
-
-type CalendarEvent = CalendarData["items"][number];
-
-function isCalendarData(value: unknown): value is CalendarData {
-  if (value === null || typeof value !== "object" || Array.isArray(value)) {
-    return false;
-  }
-
-  const items = (value as { items?: unknown }).items;
-  return Array.isArray(items) && items.every(isCalendarEvent);
-}
-
-function isCalendarEvent(value: unknown): value is CalendarEvent {
-  if (value === null || typeof value !== "object" || Array.isArray(value)) {
-    return false;
-  }
-
-  const event = value as Partial<Record<keyof CalendarEvent, unknown>>;
-  return (
-    typeof event.id === "string" &&
-    typeof event.title === "string" &&
-    isIsoDateTimeString(event.startsAt) &&
-    optionalIsoDateTimeString(event.endsAt) &&
-    (event.isAllDay === undefined || typeof event.isAllDay === "boolean") &&
-    optionalString(event.calendarName) &&
-    optionalString(event.location)
-  );
-}
 
 function startOfDay(date: Date) {
   const nextDate = new Date(date);
@@ -78,7 +50,7 @@ async function fetchStaticJsonCalendar(settings: Extract<CalendarSettings, { pro
     failureMessagePrefix: "Failed to fetch calendar JSON",
     invalidMessage: "Invalid calendar JSON",
     url: settings.url,
-    validate: isCalendarData,
+    validate: (value): value is CalendarData => calendarDataSchema.safeParse(value).success,
   });
 
   return applyCalendarSettings(payload, settings);
