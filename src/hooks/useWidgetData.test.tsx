@@ -171,6 +171,24 @@ describe("useWidgetData", () => {
     expect(result.current.data).toBeUndefined();
   });
 
+  it("shows invalid settings as an error instead of loading forever", async () => {
+    const fetch = vi.fn(async () => ({ items: ["fresh"] }));
+    const definition = createDefinition(fetch);
+    const { result } = renderUseWidgetData({
+      definition,
+      nextConfig: {
+        ...config,
+        settingsError: "invalid settings",
+      },
+    });
+
+    await waitFor(() => expect(result.current.status).toBe("error"));
+
+    expect(result.current.error).toMatchObject({ code: "DATA_INVALID", retryable: false });
+    expect(result.current.data).toBeUndefined();
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
   it("returns stale when only expired cache is displayable", async () => {
     writeCache({
       expiresAt: new Date(Date.now() - 60 * 1000).toISOString(),

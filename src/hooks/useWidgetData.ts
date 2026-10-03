@@ -43,14 +43,24 @@ export function useWidgetData(
   const data = query.data ?? cache?.data;
   const isEmpty = data !== undefined && definition?.isEmpty(data) === true;
 
-  const status: WidgetStatus = resolveWidgetStatus({
-    cache,
-    isError: query.isError,
-    isFetched: query.isFetched,
-    isFetching: query.isFetching,
-    isOnline: typeof navigator === "undefined" ? true : navigator.onLine,
-    isPending: query.isPending,
-  });
+  // Invalid settings disable the query, so it would stay pending forever. Treat them as a
+  // non-retryable error for this widget only: show the cache as stale if there is one.
+  const settingsError: WidgetError | undefined =
+    config.settingsError === undefined ? undefined : { code: "DATA_INVALID", message: config.settingsError, retryable: false };
+
+  const status: WidgetStatus =
+    settingsError !== undefined
+      ? cache === null
+        ? "error"
+        : "stale"
+      : resolveWidgetStatus({
+          cache,
+          isError: query.isError,
+          isFetched: query.isFetched,
+          isFetching: query.isFetching,
+          isOnline: typeof navigator === "undefined" ? true : navigator.onLine,
+          isPending: query.isPending,
+        });
 
   useEffect(() => {
     reportWidgetState(config.id, status, query.isSuccess ? new Date().toISOString() : undefined);
@@ -59,7 +69,7 @@ export function useWidgetData(
   return {
     data,
     status,
-    error: query.error ? normalizeError(query.error) : undefined,
+    error: settingsError ?? (query.error ? normalizeError(query.error) : undefined),
     isEmpty,
   };
 }
