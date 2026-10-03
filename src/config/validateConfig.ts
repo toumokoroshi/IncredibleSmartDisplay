@@ -11,7 +11,6 @@ const baseWidgetSchema = z.object({
   type: z.string().min(1),
   title: z.string().min(1),
   enabled: z.boolean(),
-  size: z.enum(["small", "medium", "large", "wide"]),
   refreshIntervalSec: z.number(),
   order: z.number(),
   area: areaSchema.optional(),

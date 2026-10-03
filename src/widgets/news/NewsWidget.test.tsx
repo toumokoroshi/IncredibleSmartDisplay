@@ -11,7 +11,6 @@ const config: WidgetConfig<NewsSettings> = {
   type: "news",
   title: "News",
   enabled: true,
-  size: "medium",
   refreshIntervalSec: 1800,
   order: 4,
   area: "sub-right",

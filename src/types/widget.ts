@@ -4,7 +4,6 @@ import type { DisplayMode } from "./command";
 
 export type WidgetId = string;
 export type WidgetType = "header" | "weather" | "calendar" | "stocks" | "news" | "traffic" | "petPhoto";
-export type WidgetSize = "small" | "medium" | "large" | "wide";
 export type DashboardArea =
   | "header"
   | "main-left"
@@ -39,7 +38,6 @@ export type WidgetConfig<TSettings = unknown> = {
   type: string;
   title: string;
   enabled: boolean;
-  size: WidgetSize;
   refreshIntervalSec: number;
   order: number;
   area?: DashboardArea;

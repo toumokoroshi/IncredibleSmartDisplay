@@ -66,9 +66,6 @@ export function DashboardProvider({
             void queryClient.invalidateQueries({ queryKey: getWidgetQueryKey(widgetId) });
           }
           return;
-        case "TRIGGER_ACTION":
-          console.warn("[dashboard-command]", { actionId: command.actionId, code: "UNSUPPORTED_ACTION" });
-          return;
       }
     },
     [queryClient, setDisplayMode],

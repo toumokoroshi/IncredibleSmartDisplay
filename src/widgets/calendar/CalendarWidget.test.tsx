@@ -17,7 +17,6 @@ const calendarConfig: WidgetConfig<CalendarSettings> = {
     provider: "localDate",
     showAllDayEvents: false,
   },
-  size: "large",
   title: "Calendar",
   type: "calendar",
 };

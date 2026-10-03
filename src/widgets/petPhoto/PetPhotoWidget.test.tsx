@@ -10,7 +10,6 @@ const config: WidgetConfig<PetPhotoSettings> = {
   type: "petPhoto",
   title: "今日のぐり",
   enabled: true,
-  size: "medium",
   refreshIntervalSec: 43200,
   order: 5,
   area: "sub-right",

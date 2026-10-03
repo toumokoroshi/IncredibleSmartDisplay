@@ -11,7 +11,6 @@ const config: WidgetConfig<StocksSettings> = {
   type: "stocks",
   title: "Markets",
   enabled: true,
-  size: "medium",
   refreshIntervalSec: 600,
   order: 3,
   area: "sub-left",

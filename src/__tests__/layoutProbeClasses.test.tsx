@@ -29,7 +29,6 @@ const weatherConfig: WidgetConfig<WeatherSettings> = {
   type: "weather",
   title: "Weather",
   enabled: true,
-  size: "large",
   refreshIntervalSec: 1800,
   order: 1,
   settings: {
@@ -49,7 +48,6 @@ const calendarConfig: WidgetConfig<CalendarSettings> = {
   type: "calendar",
   title: "Calendar",
   enabled: true,
-  size: "large",
   refreshIntervalSec: 600,
   order: 2,
   settings: {
@@ -66,7 +64,6 @@ const trafficConfig: WidgetConfig<TrafficSettings> = {
   type: "traffic",
   title: "Traffic",
   enabled: true,
-  size: "medium",
   refreshIntervalSec: 300,
   order: 3,
   settings: {
@@ -88,7 +85,6 @@ const newsConfig: WidgetConfig<NewsSettings> = {
   type: "news",
   title: "News",
   enabled: true,
-  size: "medium",
   refreshIntervalSec: 1800,
   order: 4,
   settings: {
@@ -105,7 +101,6 @@ const petPhotoConfig: WidgetConfig<PetPhotoSettings> = {
   type: "petPhoto",
   title: "Pet Photo",
   enabled: true,
-  size: "medium",
   refreshIntervalSec: 43200,
   order: 5,
   settings: {
@@ -126,7 +121,6 @@ const stocksConfig: WidgetConfig<StocksSettings> = {
   type: "stocks",
   title: "Markets",
   enabled: true,
-  size: "medium",
   refreshIntervalSec: 600,
   order: 6,
   settings: {

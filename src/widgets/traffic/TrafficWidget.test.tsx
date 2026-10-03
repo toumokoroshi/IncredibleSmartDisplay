@@ -11,7 +11,6 @@ const config: WidgetConfig<TrafficSettings> = {
   type: "traffic",
   title: "Traffic",
   enabled: true,
-  size: "medium",
   refreshIntervalSec: 300,
   order: 5,
   area: "sub-left",

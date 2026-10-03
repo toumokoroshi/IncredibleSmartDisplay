@@ -19,7 +19,6 @@ const config: WidgetConfig<TestSettings> & HookConfig = {
   order: 1,
   refreshIntervalSec: 0,
   settings: { provider: "mock" },
-  size: "medium",
   title: "Test",
   type: "news",
 };

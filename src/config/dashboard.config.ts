@@ -2,26 +2,12 @@
 
 export const dashboardConfig: DashboardConfig = {
   app: {
-    name: "Living Dashboard",
     locationName: "Tokyo",
-    locale: "ja-JP",
-    timezone: "Asia/Tokyo",
     defaultDisplayMode: "home",
     autoReload: {
       enabled: true,
       intervalMinutes: 360,
     },
-  },
-  layout: {
-    type: "living-room-landscape",
-    gapPx: 12,
-    paddingPx: 16,
-  },
-  theme: {
-    mode: "dark",
-    density: "comfortable",
-    fontScale: 1,
-    enableBurnInProtection: true,
   },
   widgets: [
     {
@@ -29,7 +15,6 @@ export const dashboardConfig: DashboardConfig = {
       type: "weather",
       title: "Weather",
       enabled: true,
-      size: "large",
       refreshIntervalSec: 1800,
       order: 1,
       area: "main-left",
@@ -49,7 +34,6 @@ export const dashboardConfig: DashboardConfig = {
       type: "calendar",
       title: "Calendar",
       enabled: true,
-      size: "large",
       refreshIntervalSec: 600,
       order: 2,
       area: "main-right",
@@ -66,7 +50,6 @@ export const dashboardConfig: DashboardConfig = {
       type: "stocks",
       title: "Markets",
       enabled: false,
-      size: "medium",
       refreshIntervalSec: 600,
       order: 3,
       area: "sub-left",
@@ -83,7 +66,6 @@ export const dashboardConfig: DashboardConfig = {
       type: "traffic",
       title: "Traffic",
       enabled: true,
-      size: "medium",
       refreshIntervalSec: 300,
       order: 3,
       area: "sub-left",
@@ -106,7 +88,6 @@ export const dashboardConfig: DashboardConfig = {
       type: "news",
       title: "News",
       enabled: true,
-      size: "medium",
       refreshIntervalSec: 1800,
       order: 4,
       area: "sub-right",
@@ -124,7 +105,6 @@ export const dashboardConfig: DashboardConfig = {
       type: "petPhoto",
       title: "今日のぐり",
       enabled: true,
-      size: "medium",
       refreshIntervalSec: 43200,
       order: 5,
       area: "sub-right",
@@ -135,9 +115,4 @@ export const dashboardConfig: DashboardConfig = {
       },
     },
   ],
-  commands: {
-    enabled: false,
-    acceptedSources: ["alexa", "webhook", "manual"],
-    defaultTimeoutSec: 300,
-  },
 };
