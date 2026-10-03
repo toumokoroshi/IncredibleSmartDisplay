@@ -38,11 +38,11 @@ Current normal data-source policy:
 - News: `staticJson`
 - Traffic: `staticJson`
 - PetPhoto: `staticManifest`
-- Stocks: registered but disabled, usually `mock`
+- Stocks: registered but disabled; `mock` is its only provider until a real source exists. Other widgets have no `mock` provider; mock data lives in `src/test/mocks` as test fixtures.
 
 Private Google Calendar access is out of scope unless the documentation is updated with an accepted access-control model. The Cloudflare Access / home IP allowlist model (Addendum §13) is superseded; private calendar will be re-evaluated against a LAN-only model when the home server is introduced. Do not implement private Google Calendar API access, private iCal access, or a private calendar iframe as the primary UI without explicit user approval and a documentation update.
 
-Workers may hold secrets, but a public Worker URL must not expose private data. `workerJson` responses must be already normalized to the WidgetData contract and must use structured, public-safe errors.
+Server-side code (generators, the local server, any future endpoint) may hold secrets, but nothing it serves may expose private data. JSON it serves must already be normalized to the WidgetData contract, and errors must use the structured, public-safe `{ "error": { code, message, retryable } }` shape.
 
 ## Architecture
 
@@ -50,15 +50,15 @@ Widgets must not consume external API responses directly.
 
 External APIs, generated JSON, mock data, and local date data must be converted into WidgetData in the service layer before rendering.
 
-Keep provider-specific logic in services, adapters, generators, or Workers. Keep Widget components focused on rendering data and states.
+Keep provider-specific logic in services, adapters, generators, or the server. Keep Widget components focused on rendering data and states.
 
-Do not let intermediate provider names become long-term architecture boundaries. `mock`, `localDate`, `staticJson`, and `workerJson` are adapter choices. Shared hooks, layouts, commands, and Widget components should depend on provider-neutral contracts such as WidgetData, WidgetService, WidgetDefinition, cache policy, and query policy.
+Do not let intermediate provider names become long-term architecture boundaries. `localDate`, `staticJson`, `staticManifest`, `openMeteo`, and Stocks' `mock` are adapter choices. Shared hooks, layouts, commands, and Widget components should depend on provider-neutral contracts such as WidgetData, WidgetService, WidgetDefinition, cache policy, and query policy.
 
 If a temporary implementation starts becoming reusable, extract or rename the reusable part behind a provider-neutral utility before another Widget depends on it.
 
 When adding or changing a Widget provider, update:
 
-- Widget settings type and schema
+- The widget's `schema.ts` (settings and data zod schemas; TS types in `types.ts` are inferred from them, never hand-written)
 - Service validation and mapping
 - Contract tests
 - dashboard.config.ts if the operational provider changes

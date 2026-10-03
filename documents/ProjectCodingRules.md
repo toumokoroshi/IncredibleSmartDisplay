@@ -34,14 +34,16 @@ These rules are project-level instructions for IncredibleSmartDisplay. Keep fixe
 - Widget responsibilities are rendering, loading/error/empty/stale states, and reporting user actions.
 - Provider differences must be handled in the service layer or adapter layer.
 - `dashboard.config.ts` is the entry point for display structure and widget settings.
-- When adding a widget, add `widgets/{name}`, `services/{name}`, definition, registry registration, config, and tests together.
+- When adding a widget, add `widgets/{name}` (including `schema.ts`), `services/{name}`, definition, registry registration, config, and tests together.
+- Define each widget's settings and data contracts once, as zod schemas in `widgets/{name}/schema.ts`. Infer the TS types from them, and validate service payloads and restored cache with the same schemas. Do not write parallel hand-written type guards.
 - A failure in one widget must not break the full dashboard.
 - Do not mix mock and real implementations implicitly. Make the provider explicit.
 - Do not let intermediate implementation names become long-term architecture boundaries. If a helper, hook, or service starts as `mock`, `staticJson`, or another narrow provider, keep the reusable transport, validation, cache, command, and layout responsibilities behind provider-neutral interfaces or thin provider wrappers.
-- Depend on stable contracts before concrete providers: `WidgetData`, `WidgetService`, `WidgetDefinition`, settings schemas, query policy, and cache policy. Treat `mock`, `localDate`, `staticJson`, `workerJson`, and vendor-specific integrations as replaceable adapters.
+- Depend on stable contracts before concrete providers: `WidgetData`, `WidgetService`, `WidgetDefinition`, settings schemas, query policy, and cache policy. Treat `localDate`, `staticJson`, `staticManifest`, `openMeteo`, and vendor-specific integrations as replaceable adapters.
 - A provider migration should usually change service adapters, config, and contract tests. It should not require Dashboard layout or Widget component rewrites unless the user-facing product behavior changes.
-- Keep widget-specific capabilities in `WidgetDefinition` when possible, such as cache TTL, empty-state rules, detail support, or display-mode mapping. Shared hooks and layouts should not grow widget-type switch statements for behavior that belongs to a widget definition.
+- Keep widget-specific capabilities in `WidgetDefinition` when possible, such as cache TTL, empty-state rules, detail support, display-mode mapping, or midnight refresh. Shared hooks and layouts should not grow widget-type switch statements for behavior that belongs to a widget definition.
 - When a temporary MVP path becomes a real extension point, update the implementation and this documentation together so future widgets follow the stable boundary rather than the temporary shape.
+- Do not add providers, config fields, or definition fields for features that do not exist yet. Add them together with the feature and its tests; unused extension points cannot be verified and drift from the rules.
 
 ## 4. TypeScript Rules
 
@@ -77,7 +79,7 @@ These rules are project-level instructions for IncredibleSmartDisplay. Keep fixe
 
 - Do not commit API keys, private URLs, tokens, webhook URLs, or personal iCal URLs.
 - Treat every `VITE_` environment variable as public because it is bundled into frontend code.
-- APIs requiring secrets should eventually be accessed through Cloudflare Workers, generated JSON, or another server-side boundary.
+- APIs requiring secrets must be accessed through a server-side boundary (generators run by the local server, or a future server endpoint), never from the browser.
 - Do not fetch or display private personal data directly from public GitHub Pages code.
 - Mock and fixed config values must be explicit in provider names or settings.
 - Prefer config-driven placeholders over comments that say a hardcoded value will be replaced later.

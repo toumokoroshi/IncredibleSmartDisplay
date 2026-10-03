@@ -37,13 +37,15 @@ Calendar private data は以下の phase で導入判断する。
 
 ### Phase 2: public-safe worker mock
 
+**Status (2026-10-03): Superseded.** Cloudflare Worker 前提の段階だったため、LAN 配信への移行(§13、§19)と `workerJson` の削除(§20)で不要になった。以下は経緯として残す。
+
 - Worker mock endpoint は `workerJson`、CORS、structured error、deploy routing の検証に限る。
 - Payload は dummy event または minimized busy block のみ。
 - Private Google Calendar access はまだ行わない。
 
 ### Phase 3: public-safe calendar-like data
 
-- Holiday、手動 JSON、公開可能な予定、minimized busy block を `staticJson` または `workerJson` で扱える。
+- Holiday、手動 JSON、公開可能な予定、minimized busy block を `staticJson` で扱える。
 - Private title、location、calendar name はまだ扱わない。
 
 ### Phase 4: private calendar candidate
@@ -79,12 +81,12 @@ Event title、location、calendar name、複数 calendar、rich week/month view 
 Frontend は WidgetData contract に正規化済みの public-safe payload だけを受け取る。
 
 Provider names are adapter choices, not architecture boundaries.
-`staticJson` and `workerJson` should remain thin transports over the same WidgetData contract. If a future implementation needs GitHub Actions artifacts, Cloudflare Workers, home LAN services, authenticated hosting, or another source, add or replace adapters without changing Widget rendering contracts, Dashboard display modes, or shared query/cache hooks.
+`staticJson` should remain a thin transport over the WidgetData contract (since 2026-10-03 it validates with the widget's zod schema, §20). If a future implementation needs GitHub Actions artifacts, Cloudflare Workers, home LAN services, authenticated hosting, or another source, add or replace adapters without changing Widget rendering contracts, Dashboard display modes, or shared query/cache hooks.
 
 Design rules:
 
 - Depend on `WidgetData`, `WidgetService`, `WidgetDefinition`, and provider-neutral utilities.
-- Treat `mock`, `localDate`, `staticJson`, and `workerJson` as replaceable adapters.
+- Treat `localDate`, `staticJson`, `staticManifest`, `openMeteo`, and Stocks' `mock` as replaceable adapters.
 - Keep vendor-specific fields and response shapes outside WidgetData.
 - Prefer a new adapter or mapper over leaking a temporary source shape into components.
 - When a temporary helper starts to carry reusable behavior, rename or split it into a provider-neutral utility before other widgets depend on it.
@@ -103,6 +105,8 @@ Rules:
 - Static JSON は public cache される前提で設計する。
 
 ### Worker JSON
+
+**Status (2026-10-03): Retired.** `workerJson` transport は実在しない Cloudflare Worker 用で、一度も使われないまま削除した(§20)。Structured error の形はサーバーが返す JSON 全般の contract として ImplementationPlan.md に残る。以下は経緯として残す。
 
 `workerJson` は live endpoint 用の薄い transport。
 
@@ -186,7 +190,7 @@ Rules:
 - `lines[].status` は `"normal" | "delayed" | "partiallyDelayed" | "suspended" | "unknown"`。
 - Manual source は対象路線を原則削除せず、未確認は `unknown` とする。
 - External traffic API や Worker 化は次 phase。Frontend の通常 provider は `staticJson` のまま。
-- `workerJson` へ移行する場合も success payload は `TrafficData`。
+- 取得方式を変える場合も、サーバーが返す payload は `TrafficData`。
 - Frontend は provider-specific status code や provider payload を受け取らない。
 
 ### Manual data staleness detection
@@ -239,7 +243,7 @@ Rules:
 - Private personal data を `localStorage` に保存しない。
 - Cache key は `widget-cache:{widgetId}`。
 - `schemaVersion` 不一致、malformed data、contract mismatch は復元しない。
-- Static JSON や Worker JSON の payload は service validation 後に cache 候補にする。
+- サーバーが返す JSON は contract schema で検証し、parse 結果だけを cache 候補にする。
 - Future private calendar では cache 無効、短 TTL、busy block のみなど、別 policy を設ける。
 
 ## 9. Logging and diagnostics
@@ -312,8 +316,8 @@ Do not call real external API in unit or integration tests.
 
 Required coverage focus:
 
-- Service contract validation for `staticJson` and `workerJson`.
-- Structured Worker error normalization.
+- Service contract validation for `staticJson` (via the widget's zod schema).
+- Structured error normalization.
 - Malformed generated JSON rejection.
 - Calendar `localDate` behavior with empty event list.
 - Calendar `week` / `month` internal view behavior.
@@ -662,3 +666,28 @@ scrollable area. `NewsItem` and the service contract are unchanged.
 4. README、ImplementationPlan.md、この節を更新する。
 
 注意: Pages を unpublish しても、repository に commit 済みのペット写真は公開 repository の履歴に残る。
+
+## 20. Thin abstractions refactor (2026-10-03)
+
+### Why
+
+抽象化の仕組み(provider、config 項目、WidgetDefinition の項目)が規模に対して厚い一方で、ルール違反(shared hook への Widget type 直書き、同じ contract の多重定義)が残っていた。仕組みを薄くし、残したルールを確実に守れる状態にする。
+
+### Decisions
+
+- 使われていなかった config(`theme`、`layout`、`commands`、`app.name/locale/timezone`、`widgets[].size`、`area`)、`DashboardArea`、DisplayMode の `smartHome` / `system`、`TRIGGER_ACTION` を削除した。Widget の配置は Widget type ごとの CSS grid-area で決まり、`area` は効いていなかった。
+- 日付跨ぎの再取得対象は `WidgetDefinition.refreshAtMidnight` で宣言する。Shared hook は Widget ID だけを受け取る。
+- `workerJson` transport と `privateNoStore` cache policy を削除した。Private data を cache しない要件は `api-calendar-worker-contract.md` に残し、private Calendar 実装時にテスト付きで作り直す。
+- Weather / Calendar / News / Traffic の `mock` provider を削除し、固定データは `src/test/mocks` のテスト fixture にした。Stocks は disabled で実データ源がないため、`mock` を唯一の provider として残す。
+- Contract は Widget ごとに `widgets/{name}/schema.ts` の zod schema で 1 回だけ書く。型は `z.infer` で導出し、Service の payload 検証と cache 復元に同じ schema を使う。手書きの型ガードと `validationGuards.ts` は削除した。
+- `jsonProvider` は schema の parse 結果を返す。Contract にない項目は Widget と localStorage に届かない(挙動の変更点)。
+- `WidgetDefinition` から `fallbackArea`、`defaultRefreshIntervalSec`、`validateData`、`getCachePolicy` を削除し、`dataSchema` と `refreshAtMidnight` を加えた。負の `refreshIntervalSec` は値を補正せず、その Widget だけ設定エラーにする。
+
+### Bug found during the refactor
+
+設定エラー(`settingsError`)の Widget は query が無効になるため pending のまま残り、ImplementationPlan の「該当 Widget のみ ErrorState」に反して永久に loading 表示になっていた。`DATA_INVALID` の error(有効な cache があれば stale)として扱うよう修正した。
+
+### Not changed
+
+- Generator(`scripts/*.mjs`)は Node から TS の schema を import できないため、独自の検証を残す。生成 JSON が frontend の schema を通ることは `newsService.test.ts` と `trafficService.test.ts` の contract test が確認する。
+- Config の zod 検証、Widget ごとの ErrorBoundary、cache と stale 表示、layout probe は維持した。

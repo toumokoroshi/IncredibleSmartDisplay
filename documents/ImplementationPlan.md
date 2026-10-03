@@ -87,7 +87,7 @@ UI 方針:
 - Frontend から Google Calendar API へ OAuth 認証付きで直接アクセスする。
 - token 付き private iCal URL を frontend config や public JSON に置く。
 - private calendar iframe を primary UI として埋め込む。
-- 公開 Worker URL が private event title、location、calendar name を無制限に返す。
+- サーバーの endpoint が private event title、location、calendar name を無制限に返す。
 - RSS や交通 API の provider 固有 payload を Widget へ直接渡す。
 - Secrets を `VITE_` に置いて「環境変数だから安全」と扱う。
 
@@ -109,32 +109,32 @@ Provider は明示的に設定する。`mock` と real data を暗黙に混ぜ�
 - Traffic: `staticJson` from `/data/traffic.json`
 - News: `staticJson` from `/data/news.json`
 - PetPhoto: `staticManifest`
-- Stocks: `mock`, disabled
+- Stocks: `mock`, disabled(Stocks にだけ残している。実データ源ができたら置き換える)
 
 Provider の意味:
 
-- `mock`: 開発、テスト、MVP fallback 用の固定データ。Service 層内に閉じ込める。
+- `mock`: Stocks 専用の固定データ。他の Widget の固定データは provider ではなく `src/test/mocks` のテスト fixture として持つ。
 - `localDate`: Calendar 専用。通信せず、今日、曜日、明日、週表示のための空 `CalendarData` を返す。
 - `staticJson`: 配信元と同じ origin の `/data/*.json`(公開可能な正規化済み JSON)を読む。ローカルサーバーでは定期再生成された JSON、Pages ではビルド時に生成した JSON が返る。
-- `workerJson`: Worker が正規化済み WidgetData を返す場合の薄い transport。frontend は Worker 内部の API 種別を知らない。
 - `staticManifest`: PetPhoto の公開 manifest を読む。
 - `openMeteo`: Weather 用の公開 API。秘密情報を必要としない。
 
 ## 抽象境界の方針
 
-`mock`、`localDate`、`staticJson`、`workerJson` は現在の実装経路を表す provider 名であり、長期のアーキテクチャ境界ではない。
+`localDate`、`staticJson`、`staticManifest`、`openMeteo`、`mock` は現在の実装経路を表す provider 名であり、長期のアーキテクチャ境界ではない。
 将来の拡張では provider 名へ直接依存せず、次の安定した抽象へ依存する。
 
 - Widget は `WidgetData` contract にだけ依存する。
 - Dashboard layout は `WidgetDefinition` と `DisplayMode` に依存し、provider 種別を知らない。
 - Shared hooks は `WidgetService`、cache policy、query policy に依存し、Google Calendar、RSS、交通 API などの vendor を知らない。
 - Service 層は provider adapter を選択してよいが、Widget へ渡す前に必ず `WidgetData` へ正規化する。
-- Public JSON、Worker response、mock data はすべて同じ WidgetData contract を満たす。
+- 配信される JSON、テスト fixture はすべて同じ WidgetData contract(Widget ごとの zod schema)を満たす。
 - Provider 固有の retry、throttle、認証、secret、vendor payload は frontend Widget contract の外側へ閉じ込める。
 
 中間実装に引っ張られないための禁止事項:
 
-- `staticJson` 専用 hook、`workerJson` 専用 layout、`mock` 専用 Widget 分岐を増やさない。
+- `staticJson` 専用 hook、provider 専用 layout、`mock` 専用 Widget 分岐を増やさない。
+- まだ存在しない機能のための provider、config 項目、definition 項目を先回りして追加しない。機能とテストと一緒に追加する。
 - Shared layer に Widget type や provider type の switch を安易に追加しない。必要な差分は `WidgetDefinition`、service adapter、settings schema へ寄せる。
 - `calendar-google`、`traffic-api-x` のような vendor 名を Dashboard の type、DisplayMode、layout class の長期境界にしない。
 - 一時的な provider の都合で WidgetData の形を歪めない。必要なら adapter を厚くして WidgetData contract を守る。
@@ -142,7 +142,7 @@ Provider の意味:
 データの流れ:
 
 ```text
-External API / generated JSON / mock / localDate / manifest
+External API / generated JSON / localDate / manifest
   -> Service layer
   -> validation and mapping
   -> WidgetData
@@ -155,8 +155,7 @@ External API / generated JSON / mock / localDate / manifest
 
 - `openMeteo` を主 provider とする。
 - 秘密情報を必要とする天気 API は frontend から直接呼ばない。
-- `mock` provider は明示的な fallback またはテスト用途として維持する。
-- Open-Meteo 失敗時は cache があれば `stale`。cache がない場合は `error` または明示的 `mock` provider の結果を使う。
+- Open-Meteo 失敗時は cache があれば `stale`、cache がなければ `error`。
 
 ### Calendar
 
@@ -171,8 +170,8 @@ External API / generated JSON / mock / localDate / manifest
 Private Google Calendar の導入は段階制にする。
 
 1. Phase 1: `localDate` のみ。private source へアクセスしない。
-2. Phase 2: public-safe な Worker mock payload で `workerJson`、CORS、structured error を検証する。
-3. Phase 3: holiday、手動 JSON、busy block など public-safe な calendar-like data を `staticJson` または `workerJson` で扱う。
+2. Phase 2: (旧: Cloudflare Worker mock での検証。LAN 配信への移行で不要になった)
+3. Phase 3: holiday、手動 JSON、busy block など public-safe な calendar-like data を `staticJson` で扱う。
 4. Phase 4: private Google Calendar を検討する。ホームサーバー上の LAN 内限定 endpoint を前提に、到達できる端末の範囲と受け入れるリスクを決めてから進める。
 5. Phase 5: title、location、calendar name など詳細項目は、privacy risk と kiosk 運用 risk を明示的に受け入れてから有効化する。`予定あり` のような最小化表示は残す。
 
@@ -191,8 +190,7 @@ Private Google Calendar の導入は段階制にする。
 - 取得失敗や判定できない文言は、その路線だけ `unknown` にする。取得失敗を `normal` として表示しない。
 - Pages デモは `data-sources/traffic.manual.json`(全路線 `unknown` のプレースホルダー)から `public/data/traffic.json` を生成する。
 - 東急目黒線 / JR山手線は ODPT チャレンジ2026 のデータで、提供保証は 2027-03-12 まで。
-- 将来 live endpoint が必要になった場合のみ `workerJson` provider へ明示的に切り替える。
-- Worker success payload は既存の `TrafficData` contract に正規化済みでなければならない。
+- サーバーが返す JSON は `TrafficData` contract に正規化済みでなければならない。
 - 交通 API の status code、provider 固有 status、throttling rule を frontend に漏らさない。
 
 ### PetPhoto
@@ -204,21 +202,14 @@ Private Google Calendar の導入は段階制にする。
 ### Stocks
 
 - 現行通常表示では disabled。
-- 実データ化する場合は `staticJson` または `workerJson` を追加し、market API key を frontend に置かない。
+- 現在の provider は `mock` のみ。実データ化する場合はサーバー側 generator で `StocksData` を生成して `staticJson` で読み、market API key を frontend に置かない。
 
-## WorkerJson contract
+## サーバーが返す JSON の contract
 
-`workerJson` は特定 API 専用ではなく、正規化済み WidgetData を返す汎用 transport とする。
+サーバー(generator、ローカルサーバー、将来の endpoint)が返す JSON は、Widget ごとの contract に正規化済みであること。
 
-成功 payload:
-
-```json
-{
-  "items": []
-}
-```
-
-実際の形は Widget ごとの `CalendarData`、`NewsData`、`TrafficData`、`StocksData` などの contract に従う。成功 payload を generic `{ "data": ... }` で包まない。
+- 成功 payload は Widget ごとの `CalendarData`、`NewsData`、`TrafficData`、`StocksData` などそのもの。generic `{ "data": ... }` で包まない。
+- Frontend は contract の zod schema で検証し、parse 結果だけを使う。contract にない項目は捨てられ、Widget や cache に届かない。
 
 失敗 payload:
 
@@ -234,10 +225,9 @@ Private Google Calendar の導入は段階制にする。
 
 Rules:
 
-- `code` は `WidgetErrorCode` の値だけを使う。
+- `code` は `WidgetErrorCode` の値だけを使う。未知の code は HTTP status から正規化する。
 - `message` は UI と log に出して安全な文言にする。
 - OAuth token、private URL、API key、Webhook URL、provider 内部の throttling detail を含めない。
-- Frontend は `mock`、`staticJson`、`workerJson` など frontend provider 名だけで分岐する。
 - Tests は fetch を mock し、real external API を呼ばない。
 
 ## 型と責務境界
@@ -246,7 +236,6 @@ Rules:
 
 - `WidgetId`
 - `WidgetType`
-- `WidgetSize`
 - `WidgetStatus`
 - `WidgetConfig`
 - `WidgetProps`
@@ -257,7 +246,6 @@ Rules:
 - `WidgetRegistry`
 - `DisplayMode`
 - `DashboardCommand`
-- `DashboardArea`
 - `HeaderStatus`
 
 `WidgetStatus`:
@@ -284,10 +272,10 @@ Layer responsibilities:
 
 - Widget layer: WidgetData の表示、loading/error/empty/stale の見た目、user action の通知。
 - Service layer: fetch、timeout、schema validation、WidgetData への mapping、error normalization。
-- Provider utility: `staticJson` と `workerJson` の transport、cache buster、structured error の共通処理。
+- Provider utility: `staticJson` の transport、cache buster、contract schema による検証、structured error の共通処理。
 - Hook layer: TanStack Query、cache restore、stale 判定、refresh trigger。
 - Registry layer: `WidgetType` と `WidgetDefinition` の解決、不明 type の fallback。
-- Config layer: Dashboard 構成、Widget 配置、provider、更新間隔の定義。
+- Config layer: Dashboard 構成、Widget の有効化と順序、provider、更新間隔の定義。Widget の配置は Widget type ごとの CSS grid-area で決まる。
 
 Widget は外部 API response や raw JSON を解釈しない。
 
@@ -301,16 +289,17 @@ type WidgetDefinition<TSettings, TData> = {
   component: React.ComponentType<WidgetProps<TSettings, TData>>;
   settingsSchema: z.ZodType<TSettings>;
   createService?: () => WidgetService<TSettings, TData>;
-  fallbackArea: DashboardArea;
-  defaultRefreshIntervalSec: number;
   cacheTtlHours: number;
-  validateData: (data: unknown) => data is TData;
+  dataSchema: z.ZodType<TData>;
   isEmpty: (data: TData) => boolean;
   detailDisplayMode?: DisplayMode;
+  refreshAtMidnight?: boolean;
 };
 ```
 
-Widget 固有の cache TTL、empty 判定、detail 対応、settings schema はここに寄せる。
+Widget 固有の cache TTL、empty 判定、detail 対応、日付跨ぎ再取得、settings / data schema はここに寄せる。
+
+Contract は Widget ごとに `widgets/{name}/schema.ts` の zod schema として 1 回だけ書く。`types.ts` の型は `z.infer` で導出し、Service の payload 検証と cache 復元の検証にも同じ schema を使う。手書きの型ガードを並行して書かない。
 Shared hook や layout に Widget type switch を増やしすぎない。
 
 ## dashboard.config.ts 方針
@@ -349,9 +338,7 @@ Config に入れてはいけないもの:
 - `enabled: true` の Widget は Registry で解決できる。
 - `enabled: false` の Widget は描画対象から除外するが、設定の構文検証は行う。
 - 不明 Widget type は UnknownWidget として扱い、Dashboard 全体を落とさない。
-- 不正 area は `definition.fallbackArea` へ fallback する。
-- 負の `refreshIntervalSec` は `definition.defaultRefreshIntervalSec` へ fallback する。
-- 不正 settings は該当 Widget のみ ErrorState とし、他 Widget に影響させない。
+- 負の `refreshIntervalSec` と不正 settings は、該当 Widget のみ ErrorState(`DATA_INVALID`)とし、他 Widget に影響させない。有効な cache があれば stale 表示にする。値を黙って補正しない。
 - Validation warning は秘密情報を含めず、`code`、`widgetId`、`field` を含む構造化 message を推奨する。
 
 ## データ取得と cache
@@ -366,7 +353,7 @@ TanStack Query の設定は Widget ごとにばらばらにせず、共通 polic
 - API 取得失敗時、前回データがあれば `stale` 表示にする。
 - EmptyState は Error 扱いしない。
 - Offline 復帰時は `error`、`stale`、`offline` の Widget を優先再取得する。
-- 23:59 から 00:00 の日付跨ぎ時は Calendar と Weather を再取得する。
+- 00:00 の日付跨ぎ時は `refreshAtMidnight: true` の Widget(現在は Calendar と Weather)を再取得する。
 
 Cache record:
 
@@ -382,7 +369,7 @@ type WidgetCacheRecord<TData> = {
 Cache rules:
 
 - key は `widget-cache:{widgetId}`。
-- `schemaVersion` 不一致や malformed data は復元しない。
+- `schemaVersion` 不一致や、`dataSchema` を通らない data は復元しない。
 - 期限切れでも、取得失敗時は `stale` 表示に使ってよい。
 - private personal data を cache 対象にしない。
 
@@ -398,9 +385,7 @@ type DisplayMode =
   | "news"
   | "stocks"
   | "traffic"
-  | "petPhoto"
-  | "smartHome"
-  | "system";
+  | "petPhoto";
 ```
 
 現行 MVP:
@@ -410,17 +395,16 @@ type DisplayMode =
 - DisplayMode 変更だけでは原則再 fetch しない。
 - Calendar の `week` と `month` は Calendar 内部 view mode とする。
 
-将来 command:
+Command:
 
 ```ts
 type DashboardCommand =
   | { type: "SET_DISPLAY_MODE"; mode: DisplayMode }
   | { type: "REFRESH_WIDGET"; widgetId: WidgetId }
-  | { type: "TRIGGER_ACTION"; actionId: string };
+  | { type: "REFRESH_WIDGETS"; widgetIds: WidgetId[] };
 ```
 
-Alexa/Webhook は初期 MVP では実装不要。
-実装する場合、公開 Webhook URL や認証 secret を frontend に置かない。
+Alexa/Webhook などの外部 command は未実装。実装する時に command の種類を追加する。公開 Webhook URL や認証 secret を frontend に置かない。
 
 ## Layout と実機基準
 
@@ -476,7 +460,8 @@ GitHub Pages(公開デモ、廃止予定):
 - Registry resolution。
 - Service contract と provider validation。
 - Static JSON malformed data。
-- Worker structured error。
+- Structured error の正規化。
+- Contract schema が範囲外の項目を捨てること。
 - Cache restore、expiry、schemaVersion。
 - Stale fallback。
 - Header status aggregation。
@@ -502,7 +487,7 @@ Dependency や lockfile を変更した場合は `package.json` と `package-loc
 - Enabled Widget が画面に表示される。
 - Config validation が起動時に行われる。
 - 不正 Widget type があっても Dashboard 全体が落ちない。
-- Weather は `openMeteo` または明示的 `mock` provider で表示できる。
+- Weather は `openMeteo` で表示できる。
 - Calendar は `localDate` で private data なしに表示できる。
 - News と Traffic は公開 `staticJson` で表示できる。
 - PetPhoto は `staticManifest` で表示できる。
@@ -514,7 +499,6 @@ Dependency や lockfile を変更した場合は `package.json` と `package-loc
 
 1. 現行 `localDate` Calendar を private data なしでも有用な画面として磨く。
 2. News / Traffic の `staticJson` contract と generator test を維持する。
-3. `workerJson` は public-safe mock から検証し、private data には使わない。
-4. private Calendar はホームサーバー導入後、LAN 前提の access-control model が固まるまで実装しない。
-5. Kiosk 実機 viewport と長時間運用の確認を増やす。
-6. 将来の SmartHome / VoiceCommand は secret と command endpoint を frontend から分離して設計する。
+3. private Calendar はホームサーバー導入後、LAN 前提の access-control model が固まるまで実装しない。
+4. Kiosk 実機 viewport と長時間運用の確認を増やす。
+5. 将来の SmartHome / VoiceCommand は secret と command endpoint を frontend から分離して設計する。

@@ -137,12 +137,13 @@ flowchart TB
 ```mermaid
 flowchart TB
   subgraph Config["Config 層"]
-    DC["dashboard.config.ts<br/>(Widget 配置・provider・更新間隔)"]
-    VC["validateConfig.ts<br/>(zod 検証・fallback・警告)"]
+    DC["dashboard.config.ts<br/>(有効化・順序・provider・更新間隔)"]
+    VC["validateConfig.ts<br/>(zod 検証・不正 Widget の隔離・警告)"]
   end
   subgraph Registry["Registry 層"]
     WR["widgetRegistry.ts<br/>type → WidgetDefinition"]
-    WD["*.definition.ts<br/>settingsSchema / createService / validateData /<br/>isEmpty / cacheTtlHours / getCachePolicy / detailDisplayMode"]
+    WD["*.definition.ts<br/>settingsSchema / dataSchema / createService /<br/>isEmpty / cacheTtlHours / detailDisplayMode / refreshAtMidnight"]
+    SC["widgets/{widget}/schema.ts<br/>settings と data の zod schema<br/>(型は z.infer で導出)"]
   end
   subgraph Shell["Shell / State 層"]
     App["App.tsx<br/>QueryClient + DashboardProvider"]
@@ -155,7 +156,7 @@ flowchart TB
   end
   subgraph Service["Service 層"]
     SV["services/{widget}/*Service.ts<br/>provider 分岐・検証・WidgetData への mapping"]
-    JP["jsonProvider.ts<br/>staticJson / workerJson transport<br/>timeout・cache buster・structured error"]
+    JP["jsonProvider.ts<br/>staticJson transport<br/>timeout・cache buster・schema 検証・structured error"]
     AD["openMeteoAdapter.ts<br/>(vendor payload → WeatherData)"]
   end
   subgraph Widget["Widget 層(描画のみ)"]
@@ -166,6 +167,8 @@ flowchart TB
   DC --> VC --> DS
   WR --> VC
   WD --> WR
+  SC --> WD
+  SC --> SV
   App --> Ctx --> DS
   DS --> UWD
   DS --> RT
@@ -185,11 +188,11 @@ flowchart TB
 | Widget | WidgetData の描画、状態の見た目、ユーザー操作の通知 | provider 名、vendor payload、URL |
 | Hook | 取得タイミング、cache 復元・保存、status 判定 | 特定 vendor、Widget 固有の描画 |
 | Service | fetch、timeout、検証、mapping、error 正規化 | 描画 |
-| Provider transport | `staticJson` / `workerJson` の HTTP 処理 | Widget 固有のデータ意味 |
+| Provider transport | `staticJson` の HTTP 処理と schema 検証 | Widget 固有のデータ意味 |
 | Generator / Server | vendor API 呼び出し、secret 保持、正規化済み JSON 出力 | frontend の描画 |
 | Config | 表示構成と公開可能な設定値 | secret、個人データ |
 
-provider 名(`mock` / `localDate` / `staticJson` / `workerJson` / `staticManifest` / `openMeteo`)は**差し替え可能な adapter の選択肢**であり、長期のアーキテクチャ境界ではない。実際、系統 A への移行(2026-07)では frontend の変更はゼロで、サーバーが同じ `/data/*.json` URL へ別の中身を返すだけで済んだ。
+provider 名(`localDate` / `staticJson` / `staticManifest` / `openMeteo`、Stocks だけの `mock`)は**差し替え可能な adapter の選択肢**であり、長期のアーキテクチャ境界ではない。実際、系統 A への移行(2026-07)では frontend の変更はゼロで、サーバーが同じ `/data/*.json` URL へ別の中身を返すだけで済んだ。
 
 ### 4.3 WidgetDefinition(Widget 単位の機能境界)
 
@@ -199,17 +202,17 @@ type WidgetDefinition<TSettings, TData> = {
   component: ComponentType<WidgetProps>;  // 描画
   settingsSchema: ZodType<TSettings>;     // config の settings 検証
   createService?: () => WidgetService;    // データ取得
-  fallbackArea: DashboardArea;            // 不正 area 時の配置
-  defaultRefreshIntervalSec: number;      // 不正 interval 時の fallback
   cacheTtlHours: number;                  // localStorage cache の有効期限
-  validateData: (data) => data is TData;  // cache 復元時の再検証
+  dataSchema: ZodType<TData>;             // data の contract(cache 復元時の検証にも使う)
   isEmpty: (data) => boolean;             // Empty 判定(Error とは別)
-  getCachePolicy?: (settings) => "publicPersistent" | "privateNoStore";
   detailDisplayMode?: DisplayMode;        // タップで入る詳細モード
+  refreshAtMidnight?: boolean;            // 00:00 に再取得するか
 };
 ```
 
 Shared hook / layout に Widget type の switch を増やさず、Widget 固有の差分はここへ寄せるのが設計原則。
+
+Contract(settings と data の形)は Widget ごとに `widgets/{name}/schema.ts` の zod schema として 1 回だけ書く。`types.ts` の型は `z.infer` で導出し、Service の payload 検証と cache 復元に同じ schema を使う。
 
 ---
 
@@ -224,7 +227,7 @@ Shared hook / layout に Widget type の switch を増やさず、Widget 固有�
 | Traffic | `staticJson` | ODPT → generator(サーバー) → `traffic.json` → `trafficService` | 5 分(cache buster 300s) | 1h |
 | News | `staticJson` | RSS → generator(サーバー / Actions) → `news.json` → `newsService` | 30 分(cache buster 1800s) | 12h |
 | PetPhoto | `staticManifest` | `/pets/manifest.json` → 半日ごとに hash で 1 枚選択 | 12 時間 | 24h |
-| Stocks | `mock` | 無効(`enabled: false`) | - | 12h |
+| Stocks | `mock`(Stocks だけに残る固定データ) | 無効(`enabled: false`) | - | 12h |
 
 ### 5.2 サーバー側の生成パイプライン(系統 A)
 
@@ -255,17 +258,17 @@ sequenceDiagram
   participant X as サーバー / 外部 API
 
   H->>LSt: readWidgetCache(widgetId)
-  LSt-->>H: record(schemaVersion 一致 + validateData 通過時のみ採用)
+  LSt-->>H: record(schemaVersion 一致 + dataSchema 通過時のみ採用)
   H->>Q: useQuery(queryKey=widgetId, refetchInterval)
   Q->>S: service.fetch(settings)
-  S->>P: fetchStaticJson(url + ?v=bucket, validate)
+  S->>P: fetchStaticJson(url + ?v=bucket, schema)
   P->>X: GET(timeout 10s)
   alt 成功 + 契約検証 OK
     X-->>P: JSON
-    P-->>S: TData
+    P-->>S: TData(schema の parse 結果。contract 外の項目は捨てる)
     S-->>Q: 設定適用済み WidgetData(並べ替え・件数制限)
     Q-->>H: data
-    H->>LSt: writeWidgetCache(publicPersistent のときのみ)
+    H->>LSt: writeWidgetCache
   else HTTP / timeout / 検証 NG
     P-->>Q: WidgetError(code, message, retryable)
     Q->>Q: retryable なら最大 2 回再試行(1s, 2s, 上限 4s)
@@ -293,14 +296,14 @@ stateDiagram-v2
 ```
 
 - `isEmpty` は status とは独立。`success` でも `items: []` なら EmptyState を出す(Calendar は常に `isEmpty=false`)。
-- `privateNoStore` の Widget は cache を読み書きせず、失敗時はデータを消す(stale の private data を出さない)。
+- 設定エラー(`settingsError`)の Widget は取得せず、`DATA_INVALID` の error になる。有効な cache があれば stale で表示する。
 
 ### 5.5 再取得トリガー
 
 | トリガー | 実装 | 対象 |
 | --- | --- | --- |
 | 定期 | `refetchInterval = refreshIntervalSec` | 全 Widget(0 なら無効) |
-| 日付跨ぎ | `useMidnightRefresh`(00:00) | Weather, Calendar |
+| 日付跨ぎ | `useMidnightRefresh`(00:00) | definition が `refreshAtMidnight: true` の Widget(Weather, Calendar) |
 | ネットワーク復帰 | `useOnlineRefresh` | status が error / stale / offline の Widget |
 | 手動 | Header の更新ボタン → `REFRESH_WIDGETS` | 表示中の Widget |
 | アプリ全体再読込 | `useAutoReload`(`autoReload.intervalMinutes=360`) | ページ全体 |
@@ -316,10 +319,10 @@ flowchart LR
   Detail -- "Header の Home ボタン /<br/>Android back(history.back)" --> Home
 ```
 
-- `DisplayMode` は `home` と各 Widget の detail(`weather` / `calendar` / `traffic` / `news` / `petPhoto` / `stocks`)、将来用の `smartHome` / `system`。
+- `DisplayMode` は `home` と各 Widget の detail(`weather` / `calendar` / `traffic` / `news` / `petPhoto` / `stocks`)。
 - `useDisplayModeHistory` が detail に入るときだけ history entry を 1 つ積み、back で home に戻す。reload 後に古い detail state が残らないよう初期化する。
 - Calendar の週 / 月は Calendar 内部の view mode であり、DisplayMode にしない。
-- 操作はすべて `DashboardCommand`(`SET_DISPLAY_MODE` / `REFRESH_WIDGET(S)` / `TRIGGER_ACTION`)経由。`TRIGGER_ACTION` と config の `commands`(alexa / webhook)は未実装の拡張点。
+- 操作はすべて `DashboardCommand`(`SET_DISPLAY_MODE` / `REFRESH_WIDGET` / `REFRESH_WIDGETS`)経由。音声や Webhook からの command は未実装で、実装する時に種類を追加する。
 
 ### 5.7 画面レイアウト
 
@@ -327,12 +330,14 @@ flowchart LR
 +--------------------------------------------------------------+
 | Header: 時計 / 日付 / 場所 / Online・最終更新・error・stale 件数 | ~10%
 +------------------------------+-------------------------------+
-| Weather (main-left)          | Calendar (main-right)         | ~42%
+| Weather                      | Calendar                      | ~42%
 +--------------------+---------+----------+--------------------+
-| Traffic (sub-left) | News (sub-right)   | PetPhoto           | ~48%
+| Traffic            | News               | PetPhoto           | ~48%
 +--------------------+--------------------+--------------------+
                  基準 viewport 1524 x 1016 CSS px
 ```
+
+配置は `src/index.css` の Widget type ごとの `grid-area`(`.widget-weather { grid-area: weather }` など)で決まる。config には配置の項目はない。
 
 detail 表示では対象 Widget だけを残して拡大する。はみ出し検査用に measurement probe class(`widget-detail-root` などと Widget 別 class)を DOM に付与し、`scripts/layout-probe-check.mjs` が headless Chrome で `scrollHeight <= clientHeight + 1` などを検査する。
 
@@ -369,7 +374,7 @@ type WidgetErrorCode =
 | JSON 解析失敗 / 契約検証 NG | `DATA_INVALID` | false |
 | サーバーが `{ "error": { code, message, retryable } }` を返した場合 | その値を採用(code が既知の場合のみ) | payload に従う |
 
-`workerJson` の成功 payload は Widget データ型そのもので、`{ data: ... }` で包まない。
+サーバーが返す成功 payload は Widget データ型そのもので、`{ data: ... }` で包まない。Frontend は schema の parse 結果だけを使うので、contract にない項目は Widget と cache に届かない。
 
 ### 6.3 localStorage cache
 
@@ -378,9 +383,9 @@ type WidgetErrorCode =
 type WidgetCacheRecord<T> = { data: T; fetchedAt: string; expiresAt: string; schemaVersion: 1 };
 ```
 
-- `schemaVersion` が違う、形が壊れている、`validateData` を通らない場合は復元しない。
+- `schemaVersion` が違う、形が壊れている、`dataSchema` を通らない場合は復元しない。
 - 期限切れでも取得失敗時の stale 表示には使う。
-- 対象は public-safe な WidgetData だけ。private data は `privateNoStore` で除外する。
+- 対象は public-safe な WidgetData だけ。Private data を扱う時は cache しない仕組みを、その機能と一緒に作る(`api-calendar-worker-contract.md`)。
 
 ---
 
@@ -388,7 +393,7 @@ type WidgetCacheRecord<T> = { data: T; fetchedAt: string; expiresAt: string; sch
 
 ```mermaid
 flowchart TB
-  E1["config の 1 Widget が不正"] --> R1["該当 Widget のみ ErrorState / fallback 値。他は表示継続"]
+  E1["config の 1 Widget が不正<br/>(settings / 負の更新間隔)"] --> R1["該当 Widget のみ ErrorState(cache があれば stale)。他は表示継続"]
   E2["未登録の Widget type"] --> R2["UnknownWidget を表示"]
   E3["Widget の描画例外"] --> R3["Widget ごとの ErrorBoundary で遮断"]
   E4["取得失敗"] --> R4["cache があれば stale、なければ error / offline"]
@@ -530,11 +535,12 @@ src/
   layouts/DashboardShell.tsx  可視 Widget の決定、ErrorBoundary、refresh hooks
   contexts/DashboardContext   displayMode、command、header status 集計
   hooks/                      useWidgetData と各種 refresh / history / now
-  services/{widget}/          provider 分岐・検証・mapping(+ mock data)
-  services/jsonProvider.ts    staticJson / workerJson transport
-  widgets/{widget}/           definition、型、描画、表示用の純ロジック
+  services/{widget}/          provider 分岐・schema 検証・mapping
+  services/jsonProvider.ts    staticJson transport(schema 検証、structured error)
+  widgets/{widget}/           schema(contract)、definition、型、描画、表示用の純ロジック
   components/                 WidgetFrame、Card、状態表示、HeaderBar 等の共通 UI
   utils/                      cache、status、queryPolicy、date、layoutProbe 等
+  test/mocks/                 テスト用の固定データ(fixture)
 scripts/                      News / Traffic generator、ODPT source、写真準備、layout probe
 server/                       local-server.mjs、autostart、local.env.example
 data-sources/                 手動 Traffic ソース(Pages ビルド用)
@@ -549,10 +555,10 @@ documents/                    計画書・判断ログ・契約・UI 比較 prev
 
 ### 11.1 Widget を追加する
 
-1. `src/widgets/{name}/`: `types.ts`(Settings / Data 型)、`{name}.definition.ts`、`{Name}Widget.tsx`、`index.ts`
-2. `src/services/{name}/`: Service と契約検証、mock data
+1. `src/widgets/{name}/`: `schema.ts`(settings / data の zod schema)、`types.ts`(`z.infer` で導出)、`{name}.definition.ts`、`{Name}Widget.tsx`、`index.ts`
+2. `src/services/{name}/`: Service(`schema.ts` の schema で検証)。テスト用の固定データは `src/test/mocks/` に置く
 3. `widgetRegistry.ts` に登録、`WidgetType` と(detail を持つなら)`DisplayMode` に追加
-4. `dashboard.config.ts` に配置と provider を明示
+4. `dashboard.config.ts` に provider を明示し、`src/index.css` に Widget type の `grid-area` を追加
 5. Service の contract test、Widget の描画テスト、detail を持つなら probe class と `layout-probe-check.mjs` の検査
 6. 方針に影響するなら `ImplementationPlan.md` / Addendum を更新
 
@@ -577,9 +583,9 @@ Cloudflare Access 方式(Addendum §13)は不採用になった。ホームサ�
 | 3 | 全体リロードの方針が食い違う。Addendum §14 は「アプリ側に実装せず Fully Kiosk の 04:00 hard reload」、README と config は「アプリ側 `autoReload`(6 時間)を使い Fully Kiosk の periodic reload は使わない」 | Addendum §14、`README.md`、`dashboard.config.ts` | 未対応 |
 | 4 | Traffic 手動ソースの鮮度警告(30 日閾値、`confirmedAt`)が文書にあるが未実装 | Addendum §6、`scripts/generate-traffic-json.mjs` | 文書から廃止(2026-10-03、Addendum §6) |
 | 5 | `index.html` が `lang="en"` / `title="temp-scaffold"` のまま | Addendum §16 | 未対応 |
-| 6 | `theme`(`mode: "dark"` など)、`layout`、`commands` の config 値がどこからも参照されていない。UI は常時ライトテーマ | `src/types/dashboard.ts`、`grep` 結果 | 未対応 |
-| 7 | `useMidnightRefresh` が `["weather", "calendar"]` を shared hook 内に直書きしている(「shared layer に Widget type switch を増やさない」に反する) | `src/hooks/useMidnightRefresh.ts` | 未対応 |
-| 8 | データ契約が 2 か所に別々に書かれている(Service の手書き型ガードと definition の zod schema)。片方だけ更新されるとずれる | `calendarService.ts` と `calendar.definition.ts` など | 未対応 |
+| 6 | `theme`(`mode: "dark"` など)、`layout`、`commands` の config 値がどこからも参照されていない。UI は常時ライトテーマ | `src/types/dashboard.ts`、`grep` 結果 | 解消(2026-10-03、Addendum §20) |
+| 7 | `useMidnightRefresh` が `["weather", "calendar"]` を shared hook 内に直書きしている(「shared layer に Widget type switch を増やさない」に反する) | `src/hooks/useMidnightRefresh.ts` | 解消(2026-10-03、`refreshAtMidnight`) |
+| 8 | データ契約が 2 か所に別々に書かれている(Service の手書き型ガードと definition の zod schema)。片方だけ更新されるとずれる | `calendarService.ts` と `calendar.definition.ts` など | 解消(2026-10-03、`widgets/{name}/schema.ts`) |
 | 9 | Header の「最終更新」は frontend の取得成功時刻で、データ自体の鮮度(`generatedAt`)ではない。generator が止まって古い JSON を返し続けても `success` に見える | `useWidgetData.ts`、`headerStatus.ts` | 未対応 |
 | 10 | ODPT Challenge2026 の提供保証が 2027-03-12 で終わり、東急目黒線と JR山手線は `unknown` になる見込み。代替(鉄道コム RSS)は未実装 | Addendum §17 | 未対応 |
 | 11 | 系統 A は開発用 PC 上で動いており、PC のスリープ・再起動・Windows Update でサーバーが止まる。死活監視はない | `server/`、Addendum §17 | 未対応 |
@@ -587,3 +593,6 @@ Cloudflare Access 方式(Addendum §13)は不採用になった。ホームサ�
 | 13 | 旧 `development` branch がローカルと remote に残っている | `git branch -a` | 未対応 |
 | 14 | AGENTS.md と ImplementationPlan.md が GitHub Pages 公開を前提にしたままで、LAN サーバーの脅威モデルがない | `AGENTS.md`、Addendum §13 | 解消(2026-10-03、Addendum §19) |
 | 15 | 文書間で矛盾した時の優先ルール(「新しく具体的な方を優先」)が判断不能 | Addendum 冒頭 | 解消(2026-10-03、AGENTS.md の文書ごとの役割) |
+| 16 | 設定エラーの Widget が ErrorState にならず、永久に loading 表示になる | `useWidgetData.ts` | 解消(2026-10-03、Addendum §20) |
+| 17 | config の `area` と `fallbackArea` が配置に効いていない(配置は CSS の Widget type ごとの grid-area) | `index.css`、`DashboardShell.tsx` | 解消(2026-10-03、削除) |
+| 18 | 存在しない Worker 向けの `workerJson` と、それ専用の `privateNoStore` が残っている | `jsonProvider.ts` ほか | 解消(2026-10-03、削除) |

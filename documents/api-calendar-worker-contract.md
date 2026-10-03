@@ -63,16 +63,8 @@ Rules:
 
 ## Frontend Settings
 
-Normal operation remains `provider: "localDate"` until Cloudflare Access and home IP bypass are verified.
+Normal operation remains `provider: "localDate"` until a LAN-only access-control model is decided (ImplementationPlan_Addendum.md §19).
 
-Future private settings must opt out of persistent cache:
+Private calendar responses must not be read from or written to the `localStorage` cache, and a failed fetch must not fall back to stale private data.
 
-```ts
-{
-  provider: "workerJson",
-  url: "/api/calendar",
-  privateData: true
-}
-```
-
-`privateData: true` means the widget must not read or write `localStorage` cache for this provider response.
+The `workerJson` provider and the `privateData: true` / `privateNoStore` cache opt-out that used to implement this were removed on 2026-10-03 because they were never used (ImplementationPlan_Addendum.md §20). Re-implement the opt-out, with tests, together with the private calendar provider.
