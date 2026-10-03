@@ -1,28 +1,6 @@
-type StocksBaseSettings = {
-  symbols: string[];
-  maxItems: number;
-  showCurrency: boolean;
-  showMarketState: boolean;
-};
+import type { z } from "zod";
 
-export type MockStocksSettings = StocksBaseSettings & {
-  provider: "mock";
-};
+import type { stocksDataSchema, stocksSettingsSchema } from "./schema";
 
-export type StaticJsonStocksSettings = StocksBaseSettings & {
-  provider: "staticJson";
-  url: string;
-  cacheBusterIntervalSec?: number;
-};
-
-export type StocksSettings = MockStocksSettings | StaticJsonStocksSettings;
-
-export type StocksData = {
-  items: Array<{
-    symbol: string;
-    name: string;
-    price: number;
-    changePercent?: number;
-    marketState?: string;
-  }>;
-};
+export type StocksSettings = z.infer<typeof stocksSettingsSchema>;
+export type StocksData = z.infer<typeof stocksDataSchema>;
