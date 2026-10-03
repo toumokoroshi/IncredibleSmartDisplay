@@ -1,7 +1,7 @@
 export type WeatherSettings = {
   // Keep providers explicit because APIs that require secrets, such as Google Weather,
-  // should be routed through a server boundary instead of being called directly from GitHub Pages.
-  provider: "openMeteo" | "mock";
+  // should be routed through a server boundary instead of being called directly from the browser.
+  provider: "openMeteo";
   latitude: number;
   longitude: number;
   locationName: string;

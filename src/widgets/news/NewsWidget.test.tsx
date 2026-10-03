@@ -2,7 +2,7 @@ import { act, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import type { WidgetConfig } from "../../types/widget";
-import { mockNewsData } from "../../services/news/mockData";
+import { mockNewsData } from "../../test/mocks/news";
 import { NewsWidget } from "./NewsWidget";
 import type { NewsSettings } from "./types";
 
@@ -15,8 +15,8 @@ const config: WidgetConfig<NewsSettings> = {
   order: 4,
   area: "sub-right",
   settings: {
-    provider: "mock",
-    feeds: [{ id: "nhk", name: "NHK" }],
+    provider: "staticJson",
+    url: "/data/news.json",
     maxItems: 5,
     showSource: true,
     showPublishedAt: true,

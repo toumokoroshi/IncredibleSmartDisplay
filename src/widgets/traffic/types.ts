@@ -13,11 +13,6 @@ type TrafficBaseSettings = {
   allowLocalOverride: boolean;
 };
 
-export type MockTrafficSettings = TrafficBaseSettings & {
-  provider: "mock";
-  lines: TrafficLineConfig[];
-};
-
 export type StaticJsonTrafficSettings = TrafficBaseSettings & {
   provider: "staticJson";
   url: string;
@@ -25,7 +20,7 @@ export type StaticJsonTrafficSettings = TrafficBaseSettings & {
   cacheBusterIntervalSec?: number;
 };
 
-export type TrafficSettings = MockTrafficSettings | StaticJsonTrafficSettings;
+export type TrafficSettings = StaticJsonTrafficSettings;
 
 export type TrafficLineStatus = "normal" | "delayed" | "partiallyDelayed" | "suspended" | "unknown";
 

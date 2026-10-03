@@ -16,9 +16,6 @@ export const calendarSettingsSchema = z.discriminatedUnion("provider", [
     provider: z.literal("localDate"),
   }),
   calendarBaseSettingsSchema.extend({
-    provider: z.literal("mock"),
-  }),
-  calendarBaseSettingsSchema.extend({
     cacheBusterIntervalSec: z.number().int().positive().optional(),
     provider: z.literal("staticJson"),
     url: z.string().min(1),

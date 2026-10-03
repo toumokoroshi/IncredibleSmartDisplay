@@ -2,7 +2,7 @@ import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
 import type { WidgetConfig } from "../../types/widget";
-import { mockTrafficLines } from "../../services/traffic/mockData";
+import { mockTrafficLines } from "../../test/mocks/traffic";
 import { TrafficWidget } from "./TrafficWidget";
 import type { TrafficData, TrafficLineData, TrafficSettings } from "./types";
 
@@ -15,7 +15,8 @@ const config: WidgetConfig<TrafficSettings> = {
   order: 5,
   area: "sub-left",
   settings: {
-    provider: "mock",
+    provider: "staticJson",
+    url: "/data/traffic.json",
     maxItems: 8,
     showLineUpdatedAt: true,
     allowLocalOverride: false,

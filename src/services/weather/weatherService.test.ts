@@ -1,6 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { mockWeatherData } from "../../test/mocks/weather";
 import { createWeatherService, mapWeatherCodeToDisplayCondition } from "./weatherService";
 
 const openMeteoSettings = {
@@ -59,10 +58,6 @@ describe("createWeatherService", () => {
   afterEach(() => {
     vi.useRealTimers();
     vi.restoreAllMocks();
-  });
-
-  it("keeps mock provider as an explicit successful data source", async () => {
-    await expect(createWeatherService().fetch({ ...openMeteoSettings, provider: "mock" })).resolves.toEqual(mockWeatherData);
   });
 
   it("maps a valid Open-Meteo response into weather data", async () => {

@@ -18,20 +18,13 @@ const trafficBaseSettingsSchema = {
   allowLocalOverride: z.boolean(),
 };
 
-export const trafficSettingsSchema = z.discriminatedUnion("provider", [
-  z.object({
-    ...trafficBaseSettingsSchema,
-    provider: z.literal("mock"),
-    lines: z.array(trafficLineConfigSchema).min(1),
-  }),
-  z.object({
-    ...trafficBaseSettingsSchema,
-    cacheBusterIntervalSec: z.number().int().positive().optional(),
-    lines: z.array(trafficLineConfigSchema).optional(),
-    provider: z.literal("staticJson"),
-    url: z.string().min(1),
-  }),
-]);
+export const trafficSettingsSchema = z.object({
+  ...trafficBaseSettingsSchema,
+  cacheBusterIntervalSec: z.number().int().positive().optional(),
+  lines: z.array(trafficLineConfigSchema).optional(),
+  provider: z.literal("staticJson"),
+  url: z.string().min(1),
+});
 
 const trafficDataSchema: z.ZodType<TrafficData> = z.object({
   generatedAt: z

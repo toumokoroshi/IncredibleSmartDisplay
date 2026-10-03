@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { dashboardConfig } from "../../config/dashboard.config";
 import type { TrafficSettings } from "../../widgets/traffic";
 import { trafficDefinition } from "../../widgets/traffic";
+import { mockTrafficLines } from "../../test/mocks/traffic";
 import { createTrafficService } from "./trafficService";
 import trafficJsonRaw from "../../../public/data/traffic.json?raw";
 
@@ -14,8 +15,9 @@ const settings: TrafficSettings = {
     { displayName: "Tozai", id: "tokyo-metro-tozai", name: "Tozai", priority: 3 },
   ],
   maxItems: 8,
-  provider: "mock",
+  provider: "staticJson",
   showLineUpdatedAt: true,
+  url: "/data/traffic.json",
 };
 
 describe("traffic service", () => {
@@ -30,6 +32,11 @@ describe("traffic service", () => {
   });
 
   it("returns configured lines ordered by operational impact", async () => {
+    vi.mocked(fetch).mockResolvedValueOnce({
+      json: async () => ({ lines: mockTrafficLines, updatedAt: "2026-05-19T07:40:00+09:00" }),
+      ok: true,
+      status: 200,
+    } as Response);
     const service = createTrafficService();
 
     const data = await service.fetch(settings);

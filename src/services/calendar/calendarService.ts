@@ -1,7 +1,6 @@
 import type { WidgetService } from "../../types/widget";
 import { fetchStaticJson } from "../jsonProvider";
 import { isIsoDateTimeString, optionalIsoDateTimeString, optionalString } from "../validationGuards";
-import { mockCalendarData } from "./mockData";
 import type { CalendarData, CalendarSettings } from "../../widgets/calendar";
 
 type CalendarEvent = CalendarData["items"][number];
@@ -92,11 +91,7 @@ export function createCalendarService(): WidgetService<CalendarSettings, Calenda
         return { items: [] };
       }
 
-      if (settings.provider === "staticJson") {
-        return fetchStaticJsonCalendar(settings);
-      }
-
-      return applyCalendarSettings(mockCalendarData, settings);
+      return fetchStaticJsonCalendar(settings);
     },
   };
 }

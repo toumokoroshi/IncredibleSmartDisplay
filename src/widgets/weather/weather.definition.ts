@@ -5,7 +5,7 @@ import { WeatherWidget } from "./WeatherWidget";
 import type { WeatherData } from "./types";
 
 export const weatherSettingsSchema = z.object({
-  provider: z.enum(["openMeteo", "mock"]),
+  provider: z.literal("openMeteo"),
   latitude: z.number(),
   longitude: z.number(),
   locationName: z.string(),

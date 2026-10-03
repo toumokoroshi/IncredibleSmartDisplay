@@ -10,19 +10,12 @@ const newsBaseSettingsSchema = {
   showSource: z.boolean(),
 };
 
-export const newsSettingsSchema = z.discriminatedUnion("provider", [
-  z.object({
-    ...newsBaseSettingsSchema,
-    feeds: z.array(z.object({ id: z.string(), name: z.string() })).min(1),
-    provider: z.literal("mock"),
-  }),
-  z.object({
-    ...newsBaseSettingsSchema,
-    cacheBusterIntervalSec: z.number().int().positive().optional(),
-    provider: z.literal("staticJson"),
-    url: z.string().min(1),
-  }),
-]);
+export const newsSettingsSchema = z.object({
+  ...newsBaseSettingsSchema,
+  cacheBusterIntervalSec: z.number().int().positive().optional(),
+  provider: z.literal("staticJson"),
+  url: z.string().min(1),
+});
 
 const newsDataSchema: z.ZodType<NewsData> = z.object({
   generatedAt: z

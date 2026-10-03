@@ -17,21 +17,6 @@ describe("createNewsService", () => {
     vi.useRealTimers();
   });
 
-  it("returns sliced mock news data", async () => {
-    const service = createNewsService();
-
-    const result = await service.fetch({
-      feeds: [{ id: "nhk", name: "NHK" }],
-      maxItems: 2,
-      provider: "mock",
-      showPublishedAt: true,
-      showSource: true,
-    });
-
-    expect(result.items).toHaveLength(2);
-    expect(result.items[0]?.id).toBe("1");
-  });
-
   it("fetches and validates static JSON news data", async () => {
     vi.mocked(fetch).mockResolvedValueOnce({
       json: async () => ({

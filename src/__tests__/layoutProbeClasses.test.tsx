@@ -1,10 +1,10 @@
 import { render } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
-import { mockCalendarData } from "../services/calendar/mockData";
-import { mockNewsData } from "../services/news/mockData";
 import { mockStocksData } from "../services/stocks/mockData";
-import { mockTrafficLines } from "../services/traffic/mockData";
+import { mockCalendarData } from "../test/mocks/calendar";
+import { mockNewsData } from "../test/mocks/news";
+import { mockTrafficLines } from "../test/mocks/traffic";
 import { mockWeatherData } from "../test/mocks/weather";
 import type { WidgetConfig } from "../types/widget";
 import { CalendarWidget } from "../widgets/calendar/CalendarWidget";
@@ -32,7 +32,7 @@ const weatherConfig: WidgetConfig<WeatherSettings> = {
   refreshIntervalSec: 1800,
   order: 1,
   settings: {
-    provider: "mock",
+    provider: "openMeteo",
     latitude: 35.6812,
     longitude: 139.7671,
     locationName: "Tokyo",
@@ -51,7 +51,7 @@ const calendarConfig: WidgetConfig<CalendarSettings> = {
   refreshIntervalSec: 600,
   order: 2,
   settings: {
-    provider: "mock",
+    provider: "localDate",
     daysAhead: 2,
     maxTodayEvents: 4,
     maxTomorrowEvents: 2,
@@ -67,7 +67,8 @@ const trafficConfig: WidgetConfig<TrafficSettings> = {
   refreshIntervalSec: 300,
   order: 3,
   settings: {
-    provider: "mock",
+    provider: "staticJson",
+    url: "/data/traffic.json",
     lines: [],
     maxItems: 8,
     showLineUpdatedAt: true,
@@ -88,8 +89,8 @@ const newsConfig: WidgetConfig<NewsSettings> = {
   refreshIntervalSec: 1800,
   order: 4,
   settings: {
-    provider: "mock",
-    feeds: [{ id: "nhk", name: "NHK" }],
+    provider: "staticJson",
+    url: "/data/news.json",
     maxItems: 5,
     showSource: true,
     showPublishedAt: true,

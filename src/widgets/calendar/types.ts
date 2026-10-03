@@ -5,10 +5,6 @@ type CalendarBaseSettings = {
   showAllDayEvents: boolean;
 };
 
-export type MockCalendarSettings = CalendarBaseSettings & {
-  provider: "mock";
-};
-
 export type LocalDateCalendarSettings = CalendarBaseSettings & {
   provider: "localDate";
 };
@@ -19,7 +15,7 @@ export type StaticJsonCalendarSettings = CalendarBaseSettings & {
   cacheBusterIntervalSec?: number;
 };
 
-export type CalendarSettings = LocalDateCalendarSettings | MockCalendarSettings | StaticJsonCalendarSettings;
+export type CalendarSettings = LocalDateCalendarSettings | StaticJsonCalendarSettings;
 
 export type CalendarData = {
   items: Array<{

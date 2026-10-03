@@ -4,18 +4,13 @@ type NewsBaseSettings = {
   showPublishedAt: boolean;
 };
 
-export type MockNewsSettings = NewsBaseSettings & {
-  provider: "mock";
-  feeds: Array<{ id: string; name: string }>;
-};
-
 export type StaticJsonNewsSettings = NewsBaseSettings & {
   provider: "staticJson";
   url: string;
   cacheBusterIntervalSec?: number;
 };
 
-export type NewsSettings = MockNewsSettings | StaticJsonNewsSettings;
+export type NewsSettings = StaticJsonNewsSettings;
 
 export type NewsItem = {
   id: string;

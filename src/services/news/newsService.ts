@@ -1,7 +1,6 @@
 import type { WidgetService } from "../../types/widget";
 import { fetchStaticJson } from "../jsonProvider";
 import { optionalIsoDateTimeString, optionalString } from "../validationGuards";
-import { mockNewsData } from "./mockData";
 import type { NewsData, NewsItem, NewsSettings } from "../../widgets/news";
 
 function isNewsData(value: unknown): value is NewsData {
@@ -31,7 +30,7 @@ function isNewsItem(value: unknown): value is NewsItem {
   );
 }
 
-async function fetchStaticJsonNews(settings: Extract<NewsSettings, { provider: "staticJson" }>) {
+async function fetchStaticJsonNews(settings: NewsSettings) {
   const payload = await fetchStaticJson({
     cacheBusterIntervalSec: settings.cacheBusterIntervalSec,
     failureMessagePrefix: "Failed to fetch news JSON",
@@ -48,14 +47,6 @@ async function fetchStaticJsonNews(settings: Extract<NewsSettings, { provider: "
 
 export function createNewsService(): WidgetService<NewsSettings, NewsData> {
   return {
-    async fetch(settings) {
-      if (settings.provider === "staticJson") {
-        return fetchStaticJsonNews(settings);
-      }
-
-      return {
-        items: mockNewsData.items.slice(0, settings.maxItems),
-      };
-    },
+    fetch: fetchStaticJsonNews,
   };
 }

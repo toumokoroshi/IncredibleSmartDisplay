@@ -13,24 +13,6 @@ describe("createCalendarService", () => {
     vi.useRealTimers();
   });
 
-  it("returns filtered mock calendar data", async () => {
-    vi.useRealTimers();
-    const mockFixtureDate = new Date();
-    vi.useFakeTimers();
-    vi.setSystemTime(mockFixtureDate);
-
-    const result = await createCalendarService().fetch({
-      daysAhead: 2,
-      maxTodayEvents: 4,
-      maxTomorrowEvents: 2,
-      provider: "mock",
-      showAllDayEvents: true,
-    });
-
-    expect(result.items.length).toBeGreaterThan(0);
-    expect(result.items.every((item) => typeof item.startsAt === "string")).toBe(true);
-  });
-
   it("returns local date calendar data without fetching personal events", async () => {
     const result = await createCalendarService().fetch({
       daysAhead: 7,

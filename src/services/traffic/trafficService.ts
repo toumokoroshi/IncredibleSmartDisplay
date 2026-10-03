@@ -1,7 +1,6 @@
 import type { WidgetService } from "../../types/widget";
 import { fetchStaticJson } from "../jsonProvider";
 import { isIsoDateTimeString, optionalIsoDateTimeString, optionalString } from "../validationGuards";
-import { mockTrafficLines } from "./mockData";
 import type { TrafficData, TrafficLineData, TrafficSettings } from "../../widgets/traffic";
 
 const statusOrder: Record<TrafficLineData["status"], number> = {
@@ -13,7 +12,7 @@ const statusOrder: Record<TrafficLineData["status"], number> = {
 };
 
 function prepareTrafficLines(lines: TrafficLineData[], settings: TrafficSettings) {
-  const configuredLines = "lines" in settings ? settings.lines : undefined;
+  const configuredLines = settings.lines;
   const configuredLineIds = configuredLines ? new Set(configuredLines.map((line) => line.id)) : undefined;
   const configuredLinesById = new Map(configuredLines?.map((line) => [line.id, line]) ?? []);
 
@@ -76,7 +75,7 @@ function isTrafficStatus(value: unknown): value is TrafficLineData["status"] {
   return value === "normal" || value === "delayed" || value === "partiallyDelayed" || value === "suspended" || value === "unknown";
 }
 
-async function fetchStaticJsonTraffic(settings: Extract<TrafficSettings, { provider: "staticJson" }>) {
+async function fetchStaticJsonTraffic(settings: TrafficSettings) {
   const payload = await fetchStaticJson({
     cacheBusterIntervalSec: settings.cacheBusterIntervalSec,
     failureMessagePrefix: "Failed to fetch traffic JSON",
@@ -96,18 +95,6 @@ async function fetchStaticJsonTraffic(settings: Extract<TrafficSettings, { provi
 
 export function createTrafficService(): WidgetService<TrafficSettings, TrafficData> {
   return {
-    async fetch(settings) {
-      if (settings.provider === "staticJson") {
-        return fetchStaticJsonTraffic(settings);
-      }
-
-      // Operational path: keep the widget contract stable, then replace this mock source with public/static
-      // traffic-status.json or a Worker/GitHub Actions generated JSON feed. Station departures should be a separate
-      // data source because their freshness and API constraints differ from route operation status.
-      return {
-        lines: prepareTrafficLines(mockTrafficLines, settings),
-        updatedAt: "2026-05-19T07:40:00+09:00",
-      };
-    },
+    fetch: fetchStaticJsonTraffic,
   };
 }
