@@ -5,7 +5,7 @@ import { privateMinimizedCalendarData } from "./privateMinimizedFixture";
 
 describe("privateMinimizedCalendarData", () => {
   it("matches the CalendarData contract without exposing private calendar fields", () => {
-    expect(calendarDefinition.validateData(privateMinimizedCalendarData)).toBe(true);
+    expect(calendarDefinition.dataSchema.safeParse(privateMinimizedCalendarData).success).toBe(true);
 
     for (const event of privateMinimizedCalendarData.items) {
       expect(event.title).toBe("予定あり");

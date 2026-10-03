@@ -1,4 +1,4 @@
-import type { WidgetError, WidgetService } from "../../types/widget";
+import type { WidgetService } from "../../types/widget";
 import { resolvePublicAssetPath } from "../../utils/publicAssetPath";
 import { fetchJsonProvider } from "../jsonProvider";
 import { petPhotoManifestSchema } from "../../widgets/petPhoto/schema";
@@ -23,13 +23,6 @@ function hashString(value: string) {
 
 export { resolvePublicAssetPath };
 
-function createDataInvalidError(message: string) {
-  const error = new Error(message) as Error & WidgetError;
-  error.code = "DATA_INVALID";
-  error.retryable = false;
-  return error;
-}
-
 function selectHalfDayPhoto(manifest: PetPhotoManifest) {
   const candidates = manifest.photos.filter((photo) => photo.favorite);
   const selectedForPeriod = getHalfDaySelectionKey();
@@ -45,19 +38,13 @@ function selectHalfDayPhoto(manifest: PetPhotoManifest) {
 }
 
 async function fetchManifest(path: string): Promise<PetPhotoManifest> {
-  const payload = await fetchJsonProvider({
+  return fetchJsonProvider({
     failureMessagePrefix: "Failed to load pet photo manifest",
     init: { cache: "no-store" },
     invalidMessage: "Invalid pet photo manifest",
+    schema: petPhotoManifestSchema,
     url: path,
-    validate: (value): value is unknown => value !== undefined,
   });
-  const parsed = petPhotoManifestSchema.safeParse(payload);
-  if (!parsed.success) {
-    throw createDataInvalidError("Invalid pet photo manifest");
-  }
-
-  return parsed.data;
 }
 
 export function createPetPhotoService(): WidgetService<PetPhotoSettings, PetPhotoData> {

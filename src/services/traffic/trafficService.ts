@@ -47,7 +47,7 @@ async function fetchStaticJsonTraffic(settings: TrafficSettings) {
     failureMessagePrefix: "Failed to fetch traffic JSON",
     invalidMessage: "Invalid traffic JSON",
     url: settings.url,
-    validate: (value): value is TrafficData => trafficDataSchema.safeParse(value).success,
+    schema: trafficDataSchema,
   });
 
   const lines = prepareTrafficLines(payload.lines, settings);

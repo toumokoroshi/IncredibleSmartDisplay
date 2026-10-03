@@ -108,14 +108,16 @@ describe("createNewsService", () => {
   it("keeps the published news JSON aligned with the static provider contract", () => {
     const newsWidget = dashboardConfig.widgets.find((widget) => widget.id === "news-main");
     const newsSettings = newsWidget?.settings as Extract<NewsSettings, { provider: "staticJson" }> | undefined;
-    const payload = JSON.parse(newsJsonRaw) as unknown;
+    const parsed = newsDefinition.dataSchema.safeParse(JSON.parse(newsJsonRaw));
 
     expect(newsSettings?.provider).toBe("staticJson");
-    expect(newsDefinition.validateData(payload)).toBe(true);
+    expect(parsed.success).toBe(true);
 
-    if (!newsSettings || !newsDefinition.validateData(payload)) {
+    if (!newsSettings || !parsed.success) {
       throw new Error("news-main static JSON contract is not testable");
     }
+
+    const payload = parsed.data;
 
     expect(payload.items.length).toBeGreaterThan(0);
     expect(payload.items.length).toBeLessThanOrEqual(newsSettings.maxItems);

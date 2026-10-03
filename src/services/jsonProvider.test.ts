@@ -1,10 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { z } from "zod";
 
 import { fetchJsonProvider, fetchStaticJson } from "./jsonProvider";
 
-function isTestData(value: unknown): value is { ok: boolean } {
-  return value !== null && typeof value === "object" && (value as { ok?: unknown }).ok === true;
-}
+const testSchema = z.object({ ok: z.literal(true) });
 
 describe("jsonProvider", () => {
   beforeEach(() => {
@@ -24,7 +23,7 @@ describe("jsonProvider", () => {
         invalidMessage: "Invalid test JSON",
         init: { method: "POST" },
         url: "/api/test",
-        validate: isTestData,
+        schema: testSchema,
       }),
     ).resolves.toEqual({ ok: true });
 
@@ -43,10 +42,27 @@ describe("jsonProvider", () => {
       failureMessagePrefix: "Failed static JSON",
       invalidMessage: "Invalid static JSON",
       url: "/data/test.json",
-      validate: isTestData,
+      schema: testSchema,
     });
 
     expect(fetch).toHaveBeenCalledWith(expect.stringMatching(/^\/data\/test\.json\?v=\d+$/));
+  });
+
+  it("returns only fields defined by the contract schema", async () => {
+    vi.mocked(fetch).mockResolvedValueOnce({
+      json: async () => ({ ok: true, providerInternal: "should not reach widgets" }),
+      ok: true,
+      status: 200,
+    } as Response);
+
+    await expect(
+      fetchJsonProvider({
+        failureMessagePrefix: "Failed test JSON",
+        invalidMessage: "Invalid test JSON",
+        schema: testSchema,
+        url: "/api/test",
+      }),
+    ).resolves.toEqual({ ok: true });
   });
 
   it("normalizes invalid JSON data", async () => {
@@ -61,7 +77,7 @@ describe("jsonProvider", () => {
         failureMessagePrefix: "Failed test JSON",
         invalidMessage: "Invalid test JSON",
         url: "/api/test",
-        validate: isTestData,
+        schema: testSchema,
       }),
     ).rejects.toMatchObject({ code: "DATA_INVALID", message: "Invalid test JSON", retryable: false });
   });
@@ -78,7 +94,7 @@ describe("jsonProvider", () => {
         failureMessagePrefix: "Failed static JSON",
         invalidMessage: "Invalid static JSON",
         url: "/data/test.json",
-        validate: isTestData,
+        schema: testSchema,
       }),
     ).rejects.toMatchObject({
       code: "API_RATE_LIMIT",
@@ -99,7 +115,7 @@ describe("jsonProvider", () => {
         failureMessagePrefix: "Failed static JSON",
         invalidMessage: "Invalid static JSON",
         url: "/data/test.json",
-        validate: isTestData,
+        schema: testSchema,
       }),
     ).rejects.toMatchObject({
       code: "NETWORK_ERROR",
@@ -122,7 +138,7 @@ describe("jsonProvider", () => {
         failureMessagePrefix: "Failed static JSON",
         invalidMessage: "Invalid static JSON",
         url: "/data/test.json",
-        validate: isTestData,
+        schema: testSchema,
       }),
     ).rejects.toMatchObject({
       code: "AUTH_ERROR",

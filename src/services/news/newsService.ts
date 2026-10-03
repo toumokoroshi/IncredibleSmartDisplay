@@ -9,7 +9,7 @@ async function fetchStaticJsonNews(settings: NewsSettings) {
     failureMessagePrefix: "Failed to fetch news JSON",
     invalidMessage: "Invalid news JSON",
     url: settings.url,
-    validate: (value): value is NewsData => newsDataSchema.safeParse(value).success,
+    schema: newsDataSchema,
   });
 
   return {

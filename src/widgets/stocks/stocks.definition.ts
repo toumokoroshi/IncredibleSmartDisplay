@@ -11,7 +11,7 @@ export const stocksDefinition = {
   fallbackArea: "sub-left",
   defaultRefreshIntervalSec: 600,
   cacheTtlHours: 12,
-  validateData: (data: unknown): data is StocksData => stocksDataSchema.safeParse(data).success,
+  dataSchema: stocksDataSchema,
   isEmpty: (data: StocksData) => data.items.length === 0,
   detailDisplayMode: "stocks",
 } as const;

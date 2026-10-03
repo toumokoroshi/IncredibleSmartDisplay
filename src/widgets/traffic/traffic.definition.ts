@@ -11,7 +11,7 @@ export const trafficDefinition = {
   fallbackArea: "sub-left",
   defaultRefreshIntervalSec: 300,
   cacheTtlHours: 1,
-  validateData: (data: unknown): data is TrafficData => trafficDataSchema.safeParse(data).success,
+  dataSchema: trafficDataSchema,
   isEmpty: (data: TrafficData) => data.lines.length === 0,
   detailDisplayMode: "traffic",
 } as const;

@@ -71,7 +71,8 @@ export type WidgetDefinition<TSettings = unknown, TData = unknown> = {
   fallbackArea: DashboardArea;
   defaultRefreshIntervalSec: number;
   cacheTtlHours: number;
-  validateData: (data: unknown) => data is TData;
+  // Contract for this widget's data; used to validate restored localStorage cache.
+  dataSchema: ZodType<TData>;
   isEmpty: (data: TData) => boolean;
   detailDisplayMode?: DisplayMode;
   // Date-dependent widgets refetch right after local midnight so "today" labels and forecasts roll over.

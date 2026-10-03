@@ -17,7 +17,7 @@ async function fetchStaticJsonStocks(settings: Extract<StocksSettings, { provide
     failureMessagePrefix: "Failed to fetch stocks JSON",
     invalidMessage: "Invalid stocks JSON",
     url: settings.url,
-    validate: (value): value is StocksData => stocksDataSchema.safeParse(value).success,
+    schema: stocksDataSchema,
   });
 
   return applyStocksSettings(payload, settings);

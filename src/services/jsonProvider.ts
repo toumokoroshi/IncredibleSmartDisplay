@@ -1,3 +1,5 @@
+import type { ZodType } from "zod";
+
 import type { WidgetError, WidgetErrorCode } from "../types/widget";
 import { appendCacheBuster } from "../utils/cacheBuster";
 import { resolvePublicAssetPath } from "../utils/publicAssetPath";
@@ -12,8 +14,9 @@ type JsonProviderFetchOptions<TData> = {
   invalidMessage: string;
   resolveUrl?: (url: string) => string;
   timeoutMs?: number;
+  // The widget contract schema. The parsed result is returned, so fields outside the contract are dropped.
+  schema: ZodType<TData>;
   url: string;
-  validate: (value: unknown) => value is TData;
 };
 
 type StaticJsonFetchOptions<TData> = Omit<JsonProviderFetchOptions<TData>, "init" | "resolveUrl"> & {
@@ -86,9 +89,9 @@ export async function fetchJsonProvider<TData>({
   init,
   invalidMessage,
   resolveUrl = (url) => url,
+  schema,
   timeoutMs = 10000,
   url,
-  validate,
 }: JsonProviderFetchOptions<TData>): Promise<TData> {
   const requestUrl = resolveUrl(url);
   const request = init === undefined ? fetch(requestUrl) : fetch(requestUrl, init);
@@ -112,11 +115,12 @@ export async function fetchJsonProvider<TData>({
     throw createJsonProviderError("DATA_INVALID", invalidMessage, false);
   }
 
-  if (!validate(payload)) {
+  const parsed = schema.safeParse(payload);
+  if (!parsed.success) {
     throw createJsonProviderError("DATA_INVALID", invalidMessage, false);
   }
 
-  return payload;
+  return parsed.data;
 }
 
 export async function fetchStaticJson<TData>({

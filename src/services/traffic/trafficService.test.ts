@@ -220,15 +220,17 @@ describe("traffic service", () => {
   it("keeps the published traffic JSON aligned with the configured route contract", () => {
     const trafficWidget = dashboardConfig.widgets.find((widget) => widget.id === "traffic-main");
     const trafficSettings = trafficWidget?.settings as Extract<TrafficSettings, { provider: "staticJson" }> | undefined;
-    const payload = JSON.parse(trafficJsonRaw) as unknown;
+    const parsed = trafficDefinition.dataSchema.safeParse(JSON.parse(trafficJsonRaw));
 
     expect(trafficSettings?.provider).toBe("staticJson");
     expect(trafficSettings?.lines).toBeDefined();
-    expect(trafficDefinition.validateData(payload)).toBe(true);
+    expect(parsed.success).toBe(true);
 
-    if (!trafficSettings?.lines || !trafficDefinition.validateData(payload)) {
+    if (!trafficSettings?.lines || !parsed.success) {
       throw new Error("traffic-main static JSON contract is not testable");
     }
+
+    const payload = parsed.data;
 
     const configuredLinesById = new Map(trafficSettings.lines.map((line) => [line.id, line]));
     const payloadLineIds = payload.lines.map((line) => line.id);

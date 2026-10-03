@@ -50,7 +50,7 @@ async function fetchStaticJsonCalendar(settings: Extract<CalendarSettings, { pro
     failureMessagePrefix: "Failed to fetch calendar JSON",
     invalidMessage: "Invalid calendar JSON",
     url: settings.url,
-    validate: (value): value is CalendarData => calendarDataSchema.safeParse(value).success,
+    schema: calendarDataSchema,
   });
 
   return applyCalendarSettings(payload, settings);

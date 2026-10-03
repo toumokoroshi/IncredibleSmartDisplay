@@ -11,7 +11,7 @@ export const petPhotoDefinition = {
   fallbackArea: "sub-right",
   defaultRefreshIntervalSec: 43200,
   cacheTtlHours: 24,
-  validateData: (data: unknown): data is PetPhotoData => petPhotoDataSchema.safeParse(data).success,
+  dataSchema: petPhotoDataSchema,
   isEmpty: (data: PetPhotoData) => data.photo === undefined,
   detailDisplayMode: "petPhoto",
 } as const;

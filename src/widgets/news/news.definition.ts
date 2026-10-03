@@ -11,7 +11,7 @@ export const newsDefinition = {
   fallbackArea: "sub-right",
   defaultRefreshIntervalSec: 1800,
   cacheTtlHours: 12,
-  validateData: (data: unknown): data is NewsData => newsDataSchema.safeParse(data).success,
+  dataSchema: newsDataSchema,
   isEmpty: (data: NewsData) => data.items.length === 0,
   detailDisplayMode: "news",
 } as const;

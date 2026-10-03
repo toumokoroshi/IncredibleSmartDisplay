@@ -16,7 +16,12 @@ export function useWidgetData(
   const { reportWidgetState } = useDashboardContext();
   const cache = useMemo(() => {
     const cacheRecord = readWidgetCache<unknown>(config.id);
-    return cacheRecord !== null && definition?.validateData(cacheRecord.data) === true ? cacheRecord : null;
+    if (cacheRecord === null || definition === undefined) {
+      return null;
+    }
+
+    const parsed = definition.dataSchema.safeParse(cacheRecord.data);
+    return parsed.success ? { ...cacheRecord, data: parsed.data } : null;
   }, [config.id, definition]);
 
   const query = useQuery<unknown, WidgetError>({

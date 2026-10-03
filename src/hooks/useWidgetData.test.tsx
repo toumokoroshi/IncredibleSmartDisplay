@@ -33,11 +33,7 @@ function createDefinition(fetch: WidgetService<TestSettings, TestData>["fetch"])
     isEmpty: (data: TestData) => data.items.length === 0,
     settingsSchema: z.object({ provider: z.literal("mock") }),
     type: "news",
-    validateData: (data: unknown): data is TestData =>
-      data !== null &&
-      typeof data === "object" &&
-      Array.isArray((data as { items?: unknown }).items) &&
-      (data as { items: unknown[] }).items.every((item) => typeof item === "string"),
+    dataSchema: z.object({ items: z.array(z.string()) }),
   };
 }
 

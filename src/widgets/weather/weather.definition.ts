@@ -1,7 +1,6 @@
 import { createWeatherService } from "../../services/weather/weatherService";
 import { WeatherWidget } from "./WeatherWidget";
 import { weatherDataSchema, weatherSettingsSchema } from "./schema";
-import type { WeatherData } from "./types";
 
 export const weatherDefinition = {
   type: "weather",
@@ -11,7 +10,7 @@ export const weatherDefinition = {
   fallbackArea: "main-left",
   defaultRefreshIntervalSec: 1800,
   cacheTtlHours: 3,
-  validateData: (data: unknown): data is WeatherData => weatherDataSchema.safeParse(data).success,
+  dataSchema: weatherDataSchema,
   isEmpty: () => false,
   detailDisplayMode: "weather",
   refreshAtMidnight: true,
