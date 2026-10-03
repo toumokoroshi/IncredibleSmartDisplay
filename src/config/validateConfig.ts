@@ -4,8 +4,6 @@ import { widgetRegistry } from "../registry/widgetRegistry";
 import type { WidgetConfig } from "../types/widget";
 import { dashboardConfig } from "./dashboard.config";
 
-const areaSchema = z.enum(["header", "main-left", "main-right", "sub-left", "sub-right", "quick-area", "detail"]);
-
 const baseWidgetSchema = z.object({
   id: z.string().min(1),
   type: z.string().min(1),
@@ -13,7 +11,6 @@ const baseWidgetSchema = z.object({
   enabled: z.boolean(),
   refreshIntervalSec: z.number(),
   order: z.number(),
-  area: areaSchema.optional(),
   settings: z.unknown().optional(),
 });
 
@@ -60,12 +57,7 @@ export function validateDashboardConfig(): ValidationResult {
 
       if (nextWidget.refreshIntervalSec < 0) {
         warnings.push({ code: "INVALID_REFRESH_INTERVAL", widgetId: nextWidget.id, field: "refreshIntervalSec" });
-        nextWidget.refreshIntervalSec = definition.defaultRefreshIntervalSec;
-      }
-
-      if (!nextWidget.area || !areaSchema.safeParse(nextWidget.area).success) {
-        warnings.push({ code: "INVALID_WIDGET_AREA", widgetId: nextWidget.id, field: "area" });
-        nextWidget.area = definition.fallbackArea;
+        nextWidget.settingsError = "Invalid refresh interval";
       }
 
       const settingsResult = definition.settingsSchema.safeParse(nextWidget.settings);

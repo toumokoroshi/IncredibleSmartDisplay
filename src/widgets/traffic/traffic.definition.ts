@@ -8,8 +8,6 @@ export const trafficDefinition = {
   component: TrafficWidget,
   settingsSchema: trafficSettingsSchema,
   createService: createTrafficService,
-  fallbackArea: "sub-left",
-  defaultRefreshIntervalSec: 300,
   cacheTtlHours: 1,
   dataSchema: trafficDataSchema,
   isEmpty: (data: TrafficData) => data.lines.length === 0,

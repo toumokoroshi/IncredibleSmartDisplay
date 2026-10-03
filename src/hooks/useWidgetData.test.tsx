@@ -28,8 +28,6 @@ function createDefinition(fetch: WidgetService<TestSettings, TestData>["fetch"])
     component: () => null,
     createService: () => ({ fetch }),
     cacheTtlHours: 12,
-    defaultRefreshIntervalSec: 0,
-    fallbackArea: "sub-right",
     isEmpty: (data: TestData) => data.items.length === 0,
     settingsSchema: z.object({ provider: z.literal("mock") }),
     type: "news",

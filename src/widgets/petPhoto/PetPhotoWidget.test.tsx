@@ -12,7 +12,6 @@ const config: WidgetConfig<PetPhotoSettings> = {
   enabled: true,
   refreshIntervalSec: 43200,
   order: 5,
-  area: "sub-right",
   settings: {
     provider: "staticManifest",
     manifestPath: "/pets/manifest.json",

@@ -13,7 +13,6 @@ const config: WidgetConfig<TrafficSettings> = {
   enabled: true,
   refreshIntervalSec: 300,
   order: 5,
-  area: "sub-left",
   settings: {
     provider: "staticJson",
     url: "/data/traffic.json",

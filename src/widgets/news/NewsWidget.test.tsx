@@ -13,7 +13,6 @@ const config: WidgetConfig<NewsSettings> = {
   enabled: true,
   refreshIntervalSec: 1800,
   order: 4,
-  area: "sub-right",
   settings: {
     provider: "staticJson",
     url: "/data/news.json",

@@ -10,24 +10,20 @@ describe("config validation", () => {
     expect(enabledWidgets.every((widget) => widget.type in widgetRegistry)).toBe(true);
   });
 
-  it("falls back invalid refreshIntervalSec", () => {
+  it("marks only the widget with a negative refreshIntervalSec as invalid", () => {
     const original = dashboardConfig.widgets[0].refreshIntervalSec;
     dashboardConfig.widgets[0].refreshIntervalSec = -1;
 
-    const result = validateDashboardConfig();
+    try {
+      const result = validateDashboardConfig();
+      const [invalidWidget, ...otherWidgets] = result.widgets;
 
-    expect(result.widgets[0].refreshIntervalSec).toBeGreaterThanOrEqual(0);
-    dashboardConfig.widgets[0].refreshIntervalSec = original;
-  });
-
-  it("keeps quick-area as a valid reserved dashboard area", () => {
-    const original = dashboardConfig.widgets[0].area;
-    dashboardConfig.widgets[0].area = "quick-area";
-
-    const result = validateDashboardConfig();
-
-    expect(result.widgets[0].area).toBe("quick-area");
-    expect(result.warnings.some((warning) => warning.code === "INVALID_WIDGET_AREA")).toBe(false);
-    dashboardConfig.widgets[0].area = original;
+      expect(invalidWidget?.id).toBe(dashboardConfig.widgets[0].id);
+      expect(invalidWidget?.settingsError).toBeDefined();
+      expect(otherWidgets.every((widget) => widget.settingsError === undefined)).toBe(true);
+      expect(result.warnings).toContainEqual({ code: "INVALID_REFRESH_INTERVAL", field: "refreshIntervalSec", widgetId: dashboardConfig.widgets[0].id });
+    } finally {
+      dashboardConfig.widgets[0].refreshIntervalSec = original;
+    }
   });
 });

@@ -13,7 +13,6 @@ const config: WidgetConfig<StocksSettings> = {
   enabled: true,
   refreshIntervalSec: 600,
   order: 3,
-  area: "sub-left",
   settings: {
     provider: "mock",
     symbols: ["^N225", "^IXIC"],

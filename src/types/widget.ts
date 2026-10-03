@@ -4,15 +4,6 @@ import type { DisplayMode } from "./command";
 
 export type WidgetId = string;
 export type WidgetType = "header" | "weather" | "calendar" | "stocks" | "news" | "traffic" | "petPhoto";
-export type DashboardArea =
-  | "header"
-  | "main-left"
-  | "main-right"
-  | "sub-left"
-  | "sub-right"
-  | "quick-area"
-  | "detail";
-
 export type WidgetStatus = "idle" | "loading" | "success" | "error" | "stale" | "offline";
 
 export type WidgetErrorCode =
@@ -38,7 +29,6 @@ export type WidgetConfig<TSettings = unknown> = {
   enabled: boolean;
   refreshIntervalSec: number;
   order: number;
-  area?: DashboardArea;
   settings?: TSettings;
 };
 
@@ -68,8 +58,6 @@ export type WidgetDefinition<TSettings = unknown, TData = unknown> = {
   component: ComponentType<WidgetProps<TSettings, TData>>;
   settingsSchema: ZodType<TSettings>;
   createService?: () => WidgetService<TSettings, TData>;
-  fallbackArea: DashboardArea;
-  defaultRefreshIntervalSec: number;
   cacheTtlHours: number;
   // Contract for this widget's data; used to validate restored localStorage cache.
   dataSchema: ZodType<TData>;

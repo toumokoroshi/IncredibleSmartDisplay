@@ -17,7 +17,6 @@ export const dashboardConfig: DashboardConfig = {
       enabled: true,
       refreshIntervalSec: 1800,
       order: 1,
-      area: "main-left",
       settings: {
         provider: "openMeteo",
         latitude: 35.6812,
@@ -36,7 +35,6 @@ export const dashboardConfig: DashboardConfig = {
       enabled: true,
       refreshIntervalSec: 600,
       order: 2,
-      area: "main-right",
       settings: {
         provider: "localDate",
         daysAhead: 2,
@@ -52,7 +50,6 @@ export const dashboardConfig: DashboardConfig = {
       enabled: false,
       refreshIntervalSec: 600,
       order: 3,
-      area: "sub-left",
       settings: {
         provider: "mock",
         symbols: ["^N225", "^IXIC", "^GSPC", "USDJPY=X"],
@@ -68,7 +65,6 @@ export const dashboardConfig: DashboardConfig = {
       enabled: true,
       refreshIntervalSec: 300,
       order: 3,
-      area: "sub-left",
       settings: {
         provider: "staticJson",
         url: "/data/traffic.json",
@@ -90,7 +86,6 @@ export const dashboardConfig: DashboardConfig = {
       enabled: true,
       refreshIntervalSec: 1800,
       order: 4,
-      area: "sub-right",
       settings: {
         provider: "staticJson",
         url: "/data/news.json",
@@ -107,7 +102,6 @@ export const dashboardConfig: DashboardConfig = {
       enabled: true,
       refreshIntervalSec: 43200,
       order: 5,
-      area: "sub-right",
       settings: {
         provider: "staticManifest",
         manifestPath: "/pets/manifest.json",

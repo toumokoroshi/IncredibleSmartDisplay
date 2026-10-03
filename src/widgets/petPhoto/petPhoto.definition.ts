@@ -8,8 +8,6 @@ export const petPhotoDefinition = {
   component: PetPhotoWidget,
   settingsSchema: petPhotoSettingsSchema,
   createService: createPetPhotoService,
-  fallbackArea: "sub-right",
-  defaultRefreshIntervalSec: 43200,
   cacheTtlHours: 24,
   dataSchema: petPhotoDataSchema,
   isEmpty: (data: PetPhotoData) => data.photo === undefined,

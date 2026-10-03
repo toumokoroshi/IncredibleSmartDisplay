@@ -8,8 +8,6 @@ export const newsDefinition = {
   component: NewsWidget,
   settingsSchema: newsSettingsSchema,
   createService: createNewsService,
-  fallbackArea: "sub-right",
-  defaultRefreshIntervalSec: 1800,
   cacheTtlHours: 12,
   dataSchema: newsDataSchema,
   isEmpty: (data: NewsData) => data.items.length === 0,

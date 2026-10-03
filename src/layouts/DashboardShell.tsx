@@ -104,7 +104,6 @@ function RegisteredWidgetSlot({
   const className = [
     "widget-slot widget-touch-wrapper min-h-0",
     `widget-${widget.type}`,
-    widget.area ? `widget-area-${widget.area}` : "",
     isHighlighted ? "is-detail" : "",
     canOpenDetail ? "can-open-detail" : "",
   ]

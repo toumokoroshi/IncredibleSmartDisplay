@@ -7,8 +7,6 @@ export const calendarDefinition = {
   component: CalendarWidget,
   settingsSchema: calendarSettingsSchema,
   createService: createCalendarService,
-  fallbackArea: "main-right",
-  defaultRefreshIntervalSec: 600,
   cacheTtlHours: 24,
   dataSchema: calendarDataSchema,
   isEmpty: () => false,

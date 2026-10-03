@@ -8,8 +8,6 @@ export const stocksDefinition = {
   component: StocksWidget,
   settingsSchema: stocksSettingsSchema,
   createService: createStockService,
-  fallbackArea: "sub-left",
-  defaultRefreshIntervalSec: 600,
   cacheTtlHours: 12,
   dataSchema: stocksDataSchema,
   isEmpty: (data: StocksData) => data.items.length === 0,
