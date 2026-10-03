@@ -1,28 +1,7 @@
-type NewsBaseSettings = {
-  maxItems: number;
-  showSource: boolean;
-  showPublishedAt: boolean;
-};
+import type { z } from "zod";
 
-export type StaticJsonNewsSettings = NewsBaseSettings & {
-  provider: "staticJson";
-  url: string;
-  cacheBusterIntervalSec?: number;
-};
+import type { newsDataSchema, newsItemSchema, newsSettingsSchema } from "./schema";
 
-export type NewsSettings = StaticJsonNewsSettings;
-
-export type NewsItem = {
-  id: string;
-  title: string;
-  summary?: string;
-  category?: string;
-  priority?: "top" | "normal";
-  source?: string;
-  publishedAt?: string;
-};
-
-export type NewsData = {
-  generatedAt?: string;
-  items: NewsItem[];
-};
+export type NewsSettings = z.infer<typeof newsSettingsSchema>;
+export type NewsItem = z.infer<typeof newsItemSchema>;
+export type NewsData = z.infer<typeof newsDataSchema>;

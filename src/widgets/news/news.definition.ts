@@ -1,42 +1,7 @@
-import { z } from "zod";
-
 import { createNewsService } from "../../services/news/newsService";
 import { NewsWidget } from "./NewsWidget";
+import { newsDataSchema, newsSettingsSchema } from "./schema";
 import type { NewsData } from "./types";
-
-const newsBaseSettingsSchema = {
-  maxItems: z.number().int().positive(),
-  showPublishedAt: z.boolean(),
-  showSource: z.boolean(),
-};
-
-export const newsSettingsSchema = z.object({
-  ...newsBaseSettingsSchema,
-  cacheBusterIntervalSec: z.number().int().positive().optional(),
-  provider: z.literal("staticJson"),
-  url: z.string().min(1),
-});
-
-const newsDataSchema: z.ZodType<NewsData> = z.object({
-  generatedAt: z
-    .string()
-    .refine((value) => Number.isNaN(Date.parse(value)) === false)
-    .optional(),
-  items: z.array(
-    z.object({
-      id: z.string(),
-      title: z.string(),
-      summary: z.string().optional(),
-      category: z.string().optional(),
-      priority: z.enum(["top", "normal"]).optional(),
-      source: z.string().optional(),
-      publishedAt: z
-        .string()
-        .refine((value) => Number.isNaN(Date.parse(value)) === false)
-        .optional(),
-    }),
-  ),
-});
 
 export const newsDefinition = {
   type: "news",

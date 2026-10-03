@@ -1,34 +1,7 @@
 import type { WidgetService } from "../../types/widget";
 import { fetchStaticJson } from "../jsonProvider";
-import { optionalIsoDateTimeString, optionalString } from "../validationGuards";
-import type { NewsData, NewsItem, NewsSettings } from "../../widgets/news";
-
-function isNewsData(value: unknown): value is NewsData {
-  if (value === null || typeof value !== "object" || Array.isArray(value)) {
-    return false;
-  }
-
-  const items = (value as { items?: unknown }).items;
-  const generatedAt = (value as { generatedAt?: unknown }).generatedAt;
-  return optionalIsoDateTimeString(generatedAt) && Array.isArray(items) && items.every(isNewsItem);
-}
-
-function isNewsItem(value: unknown): value is NewsItem {
-  if (value === null || typeof value !== "object" || Array.isArray(value)) {
-    return false;
-  }
-
-  const item = value as Partial<Record<keyof NewsItem, unknown>>;
-  return (
-    typeof item.id === "string" &&
-    typeof item.title === "string" &&
-    optionalString(item.summary) &&
-    optionalString(item.category) &&
-    (item.priority === undefined || item.priority === "top" || item.priority === "normal") &&
-    optionalString(item.source) &&
-    optionalIsoDateTimeString(item.publishedAt)
-  );
-}
+import { newsDataSchema } from "../../widgets/news/schema";
+import type { NewsData, NewsSettings } from "../../widgets/news";
 
 async function fetchStaticJsonNews(settings: NewsSettings) {
   const payload = await fetchStaticJson({
@@ -36,7 +9,7 @@ async function fetchStaticJsonNews(settings: NewsSettings) {
     failureMessagePrefix: "Failed to fetch news JSON",
     invalidMessage: "Invalid news JSON",
     url: settings.url,
-    validate: isNewsData,
+    validate: (value): value is NewsData => newsDataSchema.safeParse(value).success,
   });
 
   return {
