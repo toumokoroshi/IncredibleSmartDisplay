@@ -1,19 +1,24 @@
 # IncredibleSmartDisplay
 
-リビング据え置き用スマートディスプレイの自分用運用メモ。
+リビング据え置き用スマートディスプレイの自分用運用メモ。手順だけを書く。方針は `AGENTS.md` と `documents/ImplementationPlan.md`、全体像は `documents/SystemDesign.md` を参照。
+
+配信経路:
+
+- 主経路: 自宅 LAN 内のローカルサーバー(`npm run serve:local`)。タブレットはこれを表示する
+- 公開デモ: GitHub Pages。廃止予定(条件と手順は `documents/ImplementationPlan_Addendum.md` §19)
 
 ## ブランチ運用
 
 基本方針:
 
-- `main`: 実機運用・GitHub Pages 公開用。常に公開してよい状態にする
+- `main`: 実機運用の基準。ローカルサーバーはここからビルドする。push すると GitHub Pages デモも deploy される
 - `develop`: 次の公開候補。通常の作業結果を集約して検証する
 - `feature/*`: 個別作業用。README、UI、CI、依存更新など目的ごとに分ける
 
 反映順。PRは使わず、ローカルで検証してから fast-forward merge する。
 
 ```text
-feature/* -> develop -> main -> GitHub Pages
+feature/* -> develop -> main -> ローカルサーバーで再ビルド(+ GitHub Pages デモ)
 ```
 
 運用ルール:
@@ -90,10 +95,9 @@ git switch develop
 
 `git push origin main` 後:
 
-1. GitHub の Actions タブを開く
-2. `Deploy Pages` workflow が成功することを確認する
-3. GitHub Pages の公開URLを開いて表示を確認する
-4. タブレット / Fully Kiosk Browser で実機表示を確認する
+1. サーバー PC で `main` を取得し、`npm.cmd run build` で `dist/` を作り直す。`dist/` だけの変更ならサーバーの再起動は不要。`server/` や `scripts/` を変えた場合はサーバーを再起動する
+2. タブレット / Fully Kiosk Browser で再読み込みし、実機表示を確認する
+3. GitHub の Actions タブで `Deploy Pages` workflow が成功していることを確認する(Pages デモを廃止するまで)
 
 失敗時:
 
@@ -118,16 +122,43 @@ coverage 確認:
 npm.cmd run test:coverage
 ```
 
-## GitHub Pages
+## ローカルサーバー(主経路)
 
-正式 deploy は `main` branch への push で行う。
+初回:
+
+```powershell
+npm.cmd ci
+Copy-Item server/local.env.example server/local.env
+# server/local.env に ODPT_CENTER_CONSUMER_KEY と ODPT_CHALLENGE_CONSUMER_KEY を記入する(commit しない)
+```
+
+ビルドと起動:
+
+```powershell
+npm.cmd run build        # VITE_BASE_PATH は設定しない(base は "/")
+npm.cmd run serve:local  # http://<サーバーPCのLAN IP>:8080/ で待ち受け
+```
+
+- News は NHK RSS から 30 分ごと、Traffic は ODPT から 5 分ごとに `server/generated/data/` へ再生成される
+- 生成ジョブの状態は `http://localhost:8080/healthz` の `lastSuccessAt` / `lastError` で確認する
+- consumerKey が未設定の路線は `unknown`(取得失敗)と表示される
+- 自動起動: `server/autostart-smart-display-server.cmd` を Startup フォルダ(Win+R → `shell:startup`)へコピーする。やめる時はコピーを削除する
+- サーバーは作業ディレクトリの `dist/` を配信する。`develop` や `feature/*` を checkout した状態で `build` すると、その内容がタブレットに出る。実機に出すビルドは `main` で作る
+- Windows Defender Firewall で node.exe を許可する時は「プライベート ネットワーク」だけにする。ルーターのポート開放はしない(理由は Addendum §19)
+- タブレットの Start URL が変わらないよう、ルーターの DHCP 予約でサーバー PC の LAN IP を固定する
+
+## GitHub Pages(公開デモ、廃止予定)
+
+`main` branch への push と手動実行で deploy される。タブレットの表示には使わない。
 
 Workflow:
 
 - `.github/workflows/deploy-pages.yml`
 - `npm ci`
+- `npm run generate-news`(ITmedia / Hacker News)と `npm run generate-traffic`(`data-sources/traffic.manual.json`)
 - `npm run test:run`
-- `npm run build`
+- `npm run test:layout`
+- `npm run build`(`VITE_BASE_PATH=/IncredibleSmartDisplay/`)
 - GitHub Pages deploy
 
 GitHub repository settings では Pages source を GitHub Actions にする。
@@ -158,63 +189,19 @@ npm.cmd run prepare-pet-photos
 
 写真を追加・削除したら、manifest を作り直してから `build` / `test:run` / `lint` を確認する。
 
-## 交通情報 JSON の手動運用
+## 交通情報
 
-Traffic は `staticJson` provider で `public/data/traffic.json` を読む。初期運用では外部APIから自動取得せず、この JSON を手動更新する。
+対象路線は 都営三田線 / 東急目黒線 / JR山手線。ローカルサーバーが ODPT から 5 分ごとに取得するので手動更新はしない(仕組みは `documents/ImplementationPlan_Addendum.md` §17)。
 
-更新手順:
-
-1. 公式サイトやアプリで対象路線の運行情報を確認する
-2. `public/data/traffic.json` を編集する
-3. `updatedAt` と対象 `lines[].updatedAt` を ISO 8601 文字列で更新する
-4. `npm.cmd run build`
-5. `npm.cmd run test:run`
-6. `npm.cmd run lint`
-7. commit して `develop` に push する
-8. 公開する場合は `develop` を `main` に fast-forward merge する
-
-JSON 契約:
-
-```json
-{
-  "updatedAt": "2026-05-22T07:30:00+09:00",
-  "lines": [
-    {
-      "id": "jr-chuo-rapid",
-      "name": "中央線快速",
-      "operator": "JR東日本",
-      "status": "normal",
-      "updatedAt": "2026-05-22T07:30:00+09:00"
-    }
-  ]
-}
-```
-
-必須項目:
-
-- `updatedAt`: JSON全体の更新時刻
-- `lines[].id`: `dashboard.config.ts` の `lines[].id` と一致させる
-- `lines[].name`: 表示名
-- `lines[].status`: `"normal" | "delayed" | "partiallyDelayed" | "suspended" | "unknown"`
-- `lines[].updatedAt`: 路線ごとの確認時刻
-
-任意項目:
-
-- `lines[].operator`
-- `lines[].delayMinutes`
-- `lines[].statusText`
-- `lines[].detail`
-- `lines[].reason`
-- `lines[].recoveryEstimate`
-- `lines[].alternateTransport`
-
-手動更新時は、対象8路線を原則すべて残す。未確認の路線は削除せず `status: "unknown"` にする。自動取得へ移行する場合も、この JSON 契約を維持する。
+- 路線を追加・変更する時は、`src/config/dashboard.config.ts` の `lines` と `scripts/odpt-traffic-source.mjs` の `LINE_SOURCES` の `id` を揃える
+- 東急目黒線 / JR山手線は ODPT チャレンジ2026 のデータで、提供保証は 2027-03-12 まで。それ以降は `unknown` になる可能性がある
+- `data-sources/traffic.manual.json` は Pages デモ専用のプレースホルダー(全路線 `unknown`)。タブレットの表示には使われない
 
 ## Fully Kiosk Browser 推奨設定
 
 初期運用は常時表示モードにする。画面焼け、発熱、電池劣化が気になったら motion / screen off 運用へ切り替える。
 
-- Start URL: `https://toumokoroshi.github.io/IncredibleSmartDisplay/`
+- Start URL: `http://<サーバーPCのLAN IP>:8080/`(ローカルサーバー。GitHub Pages の URL は使わない)
 - Fullscreen Mode: ON
 - Kiosk Mode: ON
 - Screen Orientation: Landscape
@@ -243,9 +230,9 @@ Viewport 方針:
 - `Set initial scale for older websites: 200%` を設定すると `1524 x 1015` CSS px になり、想定する 3:2 レイアウト基準に合う
 - 採用する確認基準は `1524 x 1016` CSS px 前後とする
 - PCで確認する場合は Chrome DevTools の Responsive mode で `1524 x 1016` を指定する。DPR は完全一致しなくてよい
-- 実機 viewport の確認には `https://toumokoroshi.github.io/IncredibleSmartDisplay/debug-viewport.html` を使う
+- 実機 viewport の確認には `http://<サーバーPCのLAN IP>:8080/debug-viewport.html` を使う
 
-実機確認:
+実機確認(GitHub Pages 配信時の記録。ローカルサーバー経由でのレイアウトは同じビルドなので変わらない):
 
 - GitHub Pages URL: `https://toumokoroshi.github.io/IncredibleSmartDisplay/`
 - 確認日: 2026-05-22
