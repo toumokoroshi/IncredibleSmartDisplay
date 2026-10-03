@@ -1,45 +1,9 @@
-export type TrafficLineConfig = {
-  id: string;
-  name: string;
-  operator?: string;
-  displayName?: string;
-  priority?: number;
-};
+import type { z } from "zod";
 
-type TrafficBaseSettings = {
-  maxItems: number;
-  showLineUpdatedAt: boolean;
-  // Local overrides let a kiosk device customize registered lines while the app remains statically hosted.
-  allowLocalOverride: boolean;
-};
+import type { trafficDataSchema, trafficLineConfigSchema, trafficLineDataSchema, trafficLineStatusSchema, trafficSettingsSchema } from "./schema";
 
-export type StaticJsonTrafficSettings = TrafficBaseSettings & {
-  provider: "staticJson";
-  url: string;
-  lines?: TrafficLineConfig[];
-  cacheBusterIntervalSec?: number;
-};
-
-export type TrafficSettings = StaticJsonTrafficSettings;
-
-export type TrafficLineStatus = "normal" | "delayed" | "partiallyDelayed" | "suspended" | "unknown";
-
-export type TrafficLineData = {
-  id: string;
-  name: string;
-  operator?: string;
-  status: TrafficLineStatus;
-  updatedAt: string;
-  delayMinutes?: number;
-  statusText?: string;
-  detail?: string;
-  reason?: string;
-  recoveryEstimate?: string;
-  alternateTransport?: string;
-};
-
-export type TrafficData = {
-  generatedAt?: string;
-  lines: TrafficLineData[];
-  updatedAt: string;
-};
+export type TrafficLineConfig = z.infer<typeof trafficLineConfigSchema>;
+export type TrafficSettings = z.infer<typeof trafficSettingsSchema>;
+export type TrafficLineStatus = z.infer<typeof trafficLineStatusSchema>;
+export type TrafficLineData = z.infer<typeof trafficLineDataSchema>;
+export type TrafficData = z.infer<typeof trafficDataSchema>;

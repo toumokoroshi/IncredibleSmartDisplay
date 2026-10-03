@@ -1,6 +1,6 @@
 import type { WidgetService } from "../../types/widget";
 import { fetchStaticJson } from "../jsonProvider";
-import { isIsoDateTimeString, optionalIsoDateTimeString, optionalString } from "../validationGuards";
+import { trafficDataSchema } from "../../widgets/traffic/schema";
 import type { TrafficData, TrafficLineData, TrafficSettings } from "../../widgets/traffic";
 
 const statusOrder: Record<TrafficLineData["status"], number> = {
@@ -41,47 +41,13 @@ function prepareTrafficLines(lines: TrafficLineData[], settings: TrafficSettings
     });
 }
 
-function isTrafficData(value: unknown): value is TrafficData {
-  if (value === null || typeof value !== "object" || Array.isArray(value)) {
-    return false;
-  }
-
-  const payload = value as Partial<TrafficData>;
-  return optionalIsoDateTimeString(payload.generatedAt) && isIsoDateTimeString(payload.updatedAt) && Array.isArray(payload.lines) && payload.lines.every(isTrafficLineData);
-}
-
-function isTrafficLineData(value: unknown): value is TrafficLineData {
-  if (value === null || typeof value !== "object" || Array.isArray(value)) {
-    return false;
-  }
-
-  const line = value as Partial<Record<keyof TrafficLineData, unknown>>;
-  return (
-    typeof line.id === "string" &&
-    typeof line.name === "string" &&
-    optionalString(line.operator) &&
-    isTrafficStatus(line.status) &&
-    isIsoDateTimeString(line.updatedAt) &&
-    (line.delayMinutes === undefined || typeof line.delayMinutes === "number") &&
-    optionalString(line.statusText) &&
-    optionalString(line.detail) &&
-    optionalString(line.reason) &&
-    optionalString(line.recoveryEstimate) &&
-    optionalString(line.alternateTransport)
-  );
-}
-
-function isTrafficStatus(value: unknown): value is TrafficLineData["status"] {
-  return value === "normal" || value === "delayed" || value === "partiallyDelayed" || value === "suspended" || value === "unknown";
-}
-
 async function fetchStaticJsonTraffic(settings: TrafficSettings) {
   const payload = await fetchStaticJson({
     cacheBusterIntervalSec: settings.cacheBusterIntervalSec,
     failureMessagePrefix: "Failed to fetch traffic JSON",
     invalidMessage: "Invalid traffic JSON",
     url: settings.url,
-    validate: isTrafficData,
+    validate: (value): value is TrafficData => trafficDataSchema.safeParse(value).success,
   });
 
   const lines = prepareTrafficLines(payload.lines, settings);
