@@ -1,21 +1,8 @@
-import { z } from "zod";
-
 import type { WidgetError, WidgetService } from "../../types/widget";
 import { resolvePublicAssetPath } from "../../utils/publicAssetPath";
 import { fetchJsonProvider } from "../jsonProvider";
+import { petPhotoManifestSchema } from "../../widgets/petPhoto/schema";
 import type { PetPhotoData, PetPhotoManifest, PetPhotoSettings } from "../../widgets/petPhoto";
-
-const petPhotoManifestSchema = z.object({
-  photos: z
-    .array(
-      z.object({
-        id: z.string().min(1),
-        src: z.string().min(1),
-        favorite: z.boolean().default(true),
-      }),
-    )
-    .default([]),
-});
 
 export function getHalfDaySelectionKey(date = new Date()) {
   const year = date.getFullYear();

@@ -1,21 +1,8 @@
-export type PetPhotoSettings = {
-  provider: "staticManifest";
-  manifestPath: string;
-  selection: "twiceDaily";
-};
+import type { z } from "zod";
 
-export type PetPhoto = {
-  id: string;
-  src: string;
-  favorite: boolean;
-};
+import type { petPhotoDataSchema, petPhotoManifestSchema, petPhotoSchema, petPhotoSettingsSchema } from "./schema";
 
-export type PetPhotoManifest = {
-  photos: PetPhoto[];
-};
-
-export type PetPhotoData = {
-  photo?: PetPhoto;
-  totalPhotos: number;
-  selectedForPeriod: string;
-};
+export type PetPhotoSettings = z.infer<typeof petPhotoSettingsSchema>;
+export type PetPhoto = z.infer<typeof petPhotoSchema>;
+export type PetPhotoManifest = z.infer<typeof petPhotoManifestSchema>;
+export type PetPhotoData = z.infer<typeof petPhotoDataSchema>;

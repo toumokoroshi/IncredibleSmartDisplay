@@ -1,26 +1,7 @@
-import { z } from "zod";
-
 import { createPetPhotoService } from "../../services/petPhoto/petPhotoService";
 import { PetPhotoWidget } from "./PetPhotoWidget";
+import { petPhotoDataSchema, petPhotoSettingsSchema } from "./schema";
 import type { PetPhotoData } from "./types";
-
-export const petPhotoSettingsSchema = z.object({
-  provider: z.literal("staticManifest"),
-  manifestPath: z.string().min(1),
-  selection: z.literal("twiceDaily"),
-});
-
-const petPhotoDataSchema: z.ZodType<PetPhotoData> = z.object({
-  photo: z
-    .object({
-      id: z.string(),
-      src: z.string(),
-      favorite: z.boolean(),
-    })
-    .optional(),
-  totalPhotos: z.number(),
-  selectedForPeriod: z.string(),
-});
 
 export const petPhotoDefinition = {
   type: "petPhoto",
