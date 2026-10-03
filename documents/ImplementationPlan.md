@@ -1,7 +1,8 @@
 # Incredible Smart Display Implementation Plan
 
-この文書は、現行実装と今後の設計判断の基準をまとめた主要計画書です。
-GitHub Pages で静的配信し、Fully Kiosk Browser でリビング常時表示する前提のため、ブラウザへ配信されるコード、設定、JSON、画像はすべて公開可能なものとして扱います。
+この文書は、現行実装と今後の設計判断の基準をまとめた主要計画書です。常に現在の状態を記述します(判断の経緯は [ImplementationPlan_Addendum.md](/c:/WORKSPACE/IncredibleSmartDisplay/documents/ImplementationPlan_Addendum.md))。
+Kiosk tablet は自宅 LAN 内のローカルサーバーから配信し、Fully Kiosk Browser でリビング常時表示する。GitHub Pages は公開デモとして残しているが廃止予定(Addendum §19)。
+Repository と Pages デモが公開されており、LAN サーバーにも認証がないため、ブラウザへ配信されるコード、設定、JSON、画像はすべて公開可能なものとして扱います。
 
 ## 目的
 
@@ -12,8 +13,8 @@ Xiaomi Pad 6S Pro 12.4 inch を横置きで使い、天気、カレンダー、�
 - 遠目で 3 秒以内に主要情報を把握できる。
 - 1 つの Widget 障害で Dashboard 全体を壊さない。
 - 外部データは Service 層で検証、正規化してから Widget に渡す。
-- 秘密情報、個人 URL、個人カレンダー内容を GitHub Pages frontend に置かない。
-- 将来の Worker、GitHub Actions 生成 JSON、静的 JSON への移行余地を残す。
+- 秘密情報、個人 URL、個人カレンダー内容を frontend に置かない。
+- Provider を差し替えても Widget と layout を書き換えずに済むようにする。
 
 ## 技術スタック
 
@@ -27,7 +28,8 @@ Xiaomi Pad 6S Pro 12.4 inch を横置きで使い、天気、カレンダー、�
 - React Testing Library
 - @testing-library/jest-dom
 - lucide-react または既存の Material Symbol アイコン
-- GitHub Pages
+- Node.js ローカルサーバー(依存なし、`server/local-server.mjs`)
+- GitHub Pages(公開デモ、廃止予定)
 
 ## 現行 MVP 構成
 
@@ -59,9 +61,16 @@ UI 方針:
 - EmptyState は Error 扱いしない。
 - Stale 状態では前回データを残し、警告表示を併用する。
 
-## 公開配信と個人情報の前提
+## 配信と個人情報の前提
 
-GitHub Pages で配信される frontend はアクセス制限のない公開静的配信とみなす。
+配信経路は 2 つあり、frontend のビルドは同一。
+
+| 経路 | 位置づけ | 到達範囲 | News / Traffic |
+| --- | --- | --- | --- |
+| ローカルサーバー(`npm run serve:local`) | Kiosk の主経路 | 自宅 LAN のみ、認証なし、HTTP | サーバー内ジョブで NHK RSS / ODPT から定期再生成 |
+| GitHub Pages | 公開デモ、廃止予定 | インターネット全体、認証なし | Deploy 時に ITmedia / HN RSS と手動 JSON から生成 |
+
+どちらの経路でも frontend はアクセス制限のない公開配信とみなす。LAN サーバーの脅威モデルと受け入れたリスクは Addendum §19 に記録する。
 
 必須ルール:
 
@@ -70,28 +79,24 @@ GitHub Pages で配信される frontend はアクセス制限のない公開静
 - Widget は外部 API レスポンス、RSS、交通 API の生 payload、Google Calendar API payload を直接扱わない。
 - 個人情報を含むデータは `localStorage` に保存しない。現行 cache は公開可能な WidgetData のみを対象にする。
 - `console.warn`、Error message、UI diagnostics に秘密情報や個人 URL を出さない。
+- 外部 API の secret(ODPT consumerKey など)は `server/local.env`(gitignored)にだけ置き、サーバー側の generator からのみ使う。
 - private Google Calendar は初期運用対象外。導入する場合はアクセス制限と最小化表示の方針を別途合意してから実装する。
 
-静的配信で通常しない、または避ける実装:
+通常しない、または避ける実装:
 
-- GitHub Pages frontend から Google Calendar API へ OAuth 認証付きで直接アクセスする。
+- Frontend から Google Calendar API へ OAuth 認証付きで直接アクセスする。
 - token 付き private iCal URL を frontend config や public JSON に置く。
 - private calendar iframe を primary UI として埋め込む。
 - 公開 Worker URL が private event title、location、calendar name を無制限に返す。
 - RSS や交通 API の provider 固有 payload を Widget へ直接渡す。
 - Secrets を `VITE_` に置いて「環境変数だから安全」と扱う。
 
-将来の認証付き private data 配信候補:
+将来の private data 配信:
 
-- Cloudflare Pages / Workers / Access を使う場合も、frontend bundle は公開可能なものとして扱う。
-- OAuth credential、refresh token、calendar identifier、位置情報 API key などは Worker / Pages Function の secret boundary に置く。
-- Fully Kiosk Browser の無人運用では、Cloudflare Access の browser session cookie 維持だけに依存しない。
-- 現時点の有力候補は、外部アクセスは Cloudflare Access login、家庭内 kiosk は自宅グローバル IPv4 `/32` allowlist / bypass とする方式。
-- Dynamic home IPv4 は server-side updater で Cloudflare IP list を更新する。Cloudflare API token を frontend、public JSON、`VITE_`、tablet-local config に置かない。
-- IPv6 は端末ごとの source address や prefix 変更で allowlist 運用が広くなりやすいため、kiosk traffic はまず IPv4 に寄せて検証する。
-- Kiosk を IPv4 に寄せる方法は、router の kiosk 専用 IPv4-only SSID を第一候補とし、難しい場合は kiosk 用 separate domain / separate zone の Cloudflare 設定を検討する。
-- Home IP bypass は kiosk tablet 個体の認証ではなく、自宅グローバル IP 配下を trust する accepted risk として扱う。Private response は最小化し、詳細 calendar fields は別 decision にする。
-- 初期 private Calendar は [api-calendar-worker-contract.md](/c:/WORKSPACE/IncredibleSmartDisplay/documents/api-calendar-worker-contract.md) の busy block contract に従う。導入前確認は [kiosk-private-access-checklist.md](/c:/WORKSPACE/IncredibleSmartDisplay/documents/kiosk-private-access-checklist.md) を使う。
+- 以前の候補だった Cloudflare Access + 自宅 IPv4 allowlist 方式(Addendum §13)は、LAN 配信へ移行したため採用しない。
+- Private Calendar はホームサーバー(ミニ PC)導入時に、LAN 内限定 endpoint を前提とした access-control model を改めて決めてから検討する。それまでは対象外。
+- その場合も OAuth credential、refresh token、calendar identifier などはサーバー側に置き、frontend へは正規化済みの最小化データだけを返す。
+- [api-calendar-worker-contract.md](/c:/WORKSPACE/IncredibleSmartDisplay/documents/api-calendar-worker-contract.md) の busy block contract(`予定あり` のみ、cache しない)は最小化方針として引き継ぐ。[kiosk-private-access-checklist.md](/c:/WORKSPACE/IncredibleSmartDisplay/documents/kiosk-private-access-checklist.md) は Cloudflare 前提のため、LAN 版に改訂してから使う。
 
 ## データ提供元の方針
 
@@ -110,7 +115,7 @@ Provider の意味:
 
 - `mock`: 開発、テスト、MVP fallback 用の固定データ。Service 層内に閉じ込める。
 - `localDate`: Calendar 専用。通信せず、今日、曜日、明日、週表示のための空 `CalendarData` を返す。
-- `staticJson`: GitHub Pages で公開できる正規化済み JSON を読む。
+- `staticJson`: 配信元と同じ origin の `/data/*.json`(公開可能な正規化済み JSON)を読む。ローカルサーバーでは定期再生成された JSON、Pages ではビルド時に生成した JSON が返る。
 - `workerJson`: Worker が正規化済み WidgetData を返す場合の薄い transport。frontend は Worker 内部の API 種別を知らない。
 - `staticManifest`: PetPhoto の公開 manifest を読む。
 - `openMeteo`: Weather 用の公開 API。秘密情報を必要としない。
@@ -168,21 +173,25 @@ Private Google Calendar の導入は段階制にする。
 1. Phase 1: `localDate` のみ。private source へアクセスしない。
 2. Phase 2: public-safe な Worker mock payload で `workerJson`、CORS、structured error を検証する。
 3. Phase 3: holiday、手動 JSON、busy block など public-safe な calendar-like data を `staticJson` または `workerJson` で扱う。
-4. Phase 4: private Google Calendar を検討する。安定した認証付き hosting、home IP allowlist、DDNS など、公開 URL が private data を返さないアクセス制限が必要。
+4. Phase 4: private Google Calendar を検討する。ホームサーバー上の LAN 内限定 endpoint を前提に、到達できる端末の範囲と受け入れるリスクを決めてから進める。
 5. Phase 5: title、location、calendar name など詳細項目は、privacy risk と kiosk 運用 risk を明示的に受け入れてから有効化する。`予定あり` のような最小化表示は残す。
 
 ### News
 
 - 現行通常運用は `staticJson`。
-- `scripts/generate-news-json.mjs` が公開 RSS などから `NewsData` に正規化し、`public/data/news.json` を生成する。
+- `scripts/generate-news-json.mjs` が RSS を `NewsData` に正規化する。ローカルサーバーは NHK RSS から 30 分ごとに `server/generated/data/news.json` を生成し、Pages デモは deploy 時に ITmedia / Hacker News から `public/data/news.json` を生成する。
+- NHK の見出しは LAN 内表示に限る。生成物を commit したり Pages へ deploy したりしない。
 - Frontend は RSS、外部 API payload、provider 固有 payload を直接扱わない。
 - 通常 CI は実 RSS へ通信しない。generator の parser と normalizer は fixture test で検証する。
 
 ### Traffic
 
 - 現行通常運用は `staticJson`。
-- `data-sources/traffic.manual.json` と `scripts/generate-traffic-json.mjs` から `public/data/traffic.json` を生成する。
-- 将来 live Worker が必要になった場合のみ `workerJson` provider へ明示的に切り替える。
+- ローカルサーバーは ODPT から 5 分ごとに `server/generated/data/traffic.json` を生成する(`scripts/generate-traffic-json-from-odpt.mjs`、Addendum §17)。対象は 都営三田線 / 東急目黒線 / JR山手線。
+- 取得失敗や判定できない文言は、その路線だけ `unknown` にする。取得失敗を `normal` として表示しない。
+- Pages デモは `data-sources/traffic.manual.json`(全路線 `unknown` のプレースホルダー)から `public/data/traffic.json` を生成する。
+- 東急目黒線 / JR山手線は ODPT チャレンジ2026 のデータで、提供保証は 2027-03-12 まで。
+- 将来 live endpoint が必要になった場合のみ `workerJson` provider へ明示的に切り替える。
 - Worker success payload は既存の `TrafficData` contract に正規化済みでなければならない。
 - 交通 API の status code、provider 固有 status、throttling rule を frontend に漏らさない。
 
@@ -439,13 +448,23 @@ Widget-specific examples:
 
 Browser layout automation が使える場合は `collectLayoutProbeResults` と `scripts/layout-probe-check.mjs` を使う。
 
-## GitHub Pages と artifact 運用
+## 配信と artifact 運用
 
-- `vite.config.ts` の `base` は repository 名配下でも動くようにする。
+ローカルサーバー(主経路):
+
+- `npm run build`(`VITE_BASE_PATH` 未設定、base は `/`)で作った `dist/` を `npm run serve:local` で配信する。
+- `/data/*.json` は `server/generated/data/` の再生成版を優先し、無ければ `dist/` 同梱版を返す。
+- Generator が失敗した場合は前回生成した JSON を配信し続け、`/healthz` に最終成功時刻とエラーを記録する。
+- `/data/*`、HTML、`manifest.json` は `no-store` で返す。新しいビルドはタブレットの次回リロードで反映される。
+
+GitHub Pages(公開デモ、廃止予定):
+
+- `vite.config.ts` の `base` は `VITE_BASE_PATH` で repository 名配下にも対応する。
 - 404 fallback が必要な routing を増やさない。
-- Deploy workflow は build、test、lint、必要な generator を通した artifact を公開する。
-- News と Traffic の scheduled refresh は、repository history へ JSON commit を増やすより、Actions の作業 directory 内で生成して Pages artifact だけを更新する方式を優先する。
+- `main` への push と手動実行でのみ deploy する。scheduled refresh は 2026-07-19 に廃止した。
+- 生成 JSON は Actions の作業 directory 内で生成し、repository history へ commit しない。
 - Generator 失敗または contract test 失敗時は deploy を失敗させ、前回成功した Pages artifact の表示継続に任せる。
+- 廃止条件と手順は Addendum §19 に従う。
 
 ## テスト方針
 
@@ -496,6 +515,6 @@ Dependency や lockfile を変更した場合は `package.json` と `package-loc
 1. 現行 `localDate` Calendar を private data なしでも有用な画面として磨く。
 2. News / Traffic の `staticJson` contract と generator test を維持する。
 3. `workerJson` は public-safe mock から検証し、private data には使わない。
-4. private Calendar は access-control model が固まるまで実装しない。
+4. private Calendar はホームサーバー導入後、LAN 前提の access-control model が固まるまで実装しない。
 5. Kiosk 実機 viewport と長時間運用の確認を増やす。
 6. 将来の SmartHome / VoiceCommand は secret と command endpoint を frontend から分離して設計する。

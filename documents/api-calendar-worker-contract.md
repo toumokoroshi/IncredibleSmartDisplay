@@ -1,5 +1,7 @@
 # Calendar Worker Contract
 
+**Status (2026-10-03):** The hosting assumption changed. Kiosk delivery is now the LAN-only local server, and the Cloudflare Access model is superseded (ImplementationPlan_Addendum.md §13, §19). The payload and privacy rules below (busy block only, no `localStorage` cache, no stale private data, structured errors) remain the intended minimization policy. The endpoint host and the "Frontend Settings" precondition must be revised for a LAN-only model before implementation.
+
 This document fixes the future `/api/calendar` contract before Cloudflare Pages / Workers are implemented.
 Do not add real Worker code, secrets, calendar IDs, private URLs, OAuth tokens, or real event details until the access-control model is verified.
 

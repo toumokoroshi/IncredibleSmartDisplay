@@ -1,5 +1,7 @@
 # Kiosk Private Access Checklist
 
+**Status (2026-10-03): Superseded.** This checklist assumes the Cloudflare Access + home IPv4 allowlist model, which was dropped when kiosk delivery moved to the LAN-only local server (ImplementationPlan_Addendum.md §13, §19). Revise it for a LAN-only model before private calendar work starts. The Calendar Privacy Checks and Fully Kiosk Checks sections still apply as written.
+
 Use this checklist after the home fiber line and router are ready. Do not record real IP addresses, tokens, calendar IDs, private URLs, or personal event details in this document.
 
 ## Current Preconditions

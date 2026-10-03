@@ -12,9 +12,20 @@ Follow the coding rules in documents/ProjectCodingRules.md.
 
 When an implementation decision changes future work, update the relevant documentation in the same change.
 
-## Static Hosting And Privacy
+Each document owns one kind of information:
 
-This app is designed for GitHub Pages and Fully Kiosk Browser. Treat all frontend code, config, bundled environment variables, public JSON, and public assets as publicly readable.
+- `AGENTS.md`: rules for any contributor or AI tool.
+- `documents/ImplementationPlan.md`: the current design and policy. It must always describe the current state.
+- `documents/ImplementationPlan_Addendum.md`: the decision log (why and when). Sections whose decision is no longer current carry a `Status (YYYY-MM-DD): Superseded` or `Retired` line at the top.
+- `README.md`: operator procedures only (how to build, run, and configure devices). It must not define policy.
+
+A contradiction between documents is a documentation bug, not a precedence question. If you find one, do not pick a side silently: ask the user which is correct, then fix every affected document in the same change.
+
+## Delivery And Privacy
+
+The kiosk tablet (Fully Kiosk Browser) is served by the LAN-only local server (`server/local-server.mjs`, see documents/ImplementationPlan_Addendum.md §17 and §19). GitHub Pages remains only as a public demo build and is scheduled for retirement (Addendum §19). Do not add features that only work on GitHub Pages.
+
+Treat all frontend code, config, bundled environment variables, public JSON, and public assets as publicly readable. This still holds on the LAN server: the repository and the Pages demo are public, and the LAN server has no authentication. LAN-only delivery does not by itself make private data acceptable.
 
 Do not add API keys, OAuth tokens, refresh tokens, private iCal URLs, tokenized URLs, webhook URLs, private calendar IDs, home automation tokens, or personal calendar event details to frontend code, config, tests, generated JSON, logs, or screenshots.
 
@@ -29,7 +40,7 @@ Current normal data-source policy:
 - PetPhoto: `staticManifest`
 - Stocks: registered but disabled, usually `mock`
 
-Private Google Calendar access is out of scope unless the documentation is updated with an accepted access-control model. Do not implement private Google Calendar API access, private iCal access, or a private calendar iframe as the primary UI without explicit user approval and a documentation update.
+Private Google Calendar access is out of scope unless the documentation is updated with an accepted access-control model. The Cloudflare Access / home IP allowlist model (Addendum §13) is superseded; private calendar will be re-evaluated against a LAN-only model when the home server is introduced. Do not implement private Google Calendar API access, private iCal access, or a private calendar iframe as the primary UI without explicit user approval and a documentation update.
 
 Workers may hold secrets, but a public Worker URL must not expose private data. `workerJson` responses must be already normalized to the WidgetData contract and must use structured, public-safe errors.
 
