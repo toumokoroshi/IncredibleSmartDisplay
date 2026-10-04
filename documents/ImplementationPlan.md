@@ -189,7 +189,7 @@ Private Google Calendar の導入は段階制にする。
 - ローカルサーバーは ODPT から 5 分ごとに `server/generated/data/traffic.json` を生成する(`scripts/generate-traffic-json-from-odpt.mjs`、Addendum §17)。対象は 都営三田線 / 東急目黒線 / JR山手線。
 - 取得失敗や判定できない文言は、その路線だけ `unknown` にする。取得失敗を `normal` として表示しない。
 - Pages デモは `data-sources/traffic.manual.json`(全路線 `unknown` のプレースホルダー)から `public/data/traffic.json` を生成する。
-- 東急目黒線 / JR山手線は ODPT チャレンジ2026 のデータで、提供保証は 2027-03-12 まで。
+- 東急目黒線 / JR山手線は ODPT チャレンジ2026 のデータで、提供保証は 2027-03-12 まで。公式・恒久的・プログラムから読める代替は見つかっていない。当面は ODPT チャレンジの継続に頼り、予備として運行情報メールの受信を検討する(Addendum §21)。
 - サーバーが返す JSON は `TrafficData` contract に正規化済みでなければならない。
 - 交通 API の status code、provider 固有 status、throttling rule を frontend に漏らさない。
 

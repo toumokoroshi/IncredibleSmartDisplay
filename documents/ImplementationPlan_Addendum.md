@@ -585,6 +585,8 @@ Required lines: 都営三田線 / 東急目黒線 / JR山手線 (`dashboard.conf
 - No individual-accessible commercial API exists (NAVITIME/駅すぱあと restrict 運行情報 to corporate plans).
 - Fallback per line: 鉄道コム運行情報RSS (official aggregate feed); scraping official sites was evaluated and rejected
   (terms risk, maintenance cost, and silent-failure mode where a broken scraper renders as 平常運転).
+  **(2026-10-04) The 鉄道コム RSS fallback no longer holds**: 鉄道コム's 運行情報 page is now only a list of links to
+  operator sites and no RSS was found. See §21 for the re-survey of long-term sources.
 
 ODPT has no shared status enum across operators: `odpt:trainInformationText` is free Japanese (and sometimes
 English) text, and each operator's "normal operation" wording differs (e.g. Toei: `現在、１５分以上の遅延はありません。`;
@@ -713,3 +715,46 @@ scrollable area. `NewsItem` and the service contract are unchanged.
 
 - Generator(`scripts/*.mjs`)は Node から TS の schema を import できないため、独自の検証を残す。生成 JSON が frontend の schema を通ることは `newsService.test.ts` と `trafficService.test.ts` の contract test が確認する。
 - Config の zod 検証、Widget ごとの ErrorBoundary、cache と stale 表示、layout probe は維持した。
+
+## 21. Long-term traffic sources for 東急目黒線 / JR山手線 (2026-10-04)
+
+**Status: survey done, decision pending.** 東急目黒線と JR山手線のデータ(ODPT チャレンジ2026 限定、2027-03-12 まで)の恒久的な代替を調べた。都営三田線は ODPT Center の恒久データなので対象外。
+
+### Finding
+
+「公式」「恒久的」「プログラムから読める」をすべて満たす情報源は、2026-10-04 時点で見つからなかった。
+
+| 候補 | 判定 | 根拠 |
+| --- | --- | --- |
+| ODPT Center(恒久枠) | 不可 | `ckan.odpt.org` の東急・JR東日本のデータセットは運行情報を含めてすべて「チャレンジ2026限定」 |
+| 鉄道コム 運行情報 RSS | 不可 | 運行情報ページは各社公式サイトへのリンク集のみで、RSS は見つからない(§17 の代替は成り立たない) |
+| 鉄道遅延情報の json(rti-giken) | 不可 | URL が 404。提供終了 |
+| 公式サイトの自動取得 | 不可 | `traininfo.tokyu.co.jp/robots.txt` が `Disallow: /`。JR東日本は自動アクセスに Access Denied を返す。§17 の不採用理由(規約、保守、壊れた時に平常運転と表示する危険)も変わらない |
+| X 公式アカウント | 不可 | X API が有料 |
+| 商用 API(NAVITIME、ジョルダン等) | 不可 | 法人契約のみ(§17) |
+| 都営三田線の情報からの推定 | 部分的 | 目黒線と直通・一部区間を共有するが、目黒線単体の状況は分からない |
+
+### Options
+
+A. ODPT チャレンジの継続に頼る(コード変更なし)
+
+- 東急・JR東日本のデータはチャレンジ2025・2026 と続けて提供されたが、毎回「その年限定」。2027 年度の開催は 2026-10-04 時点で未発表。
+- 続く場合も年度間に空白期間がある(チャレンジ2026 の開始は 2026-07-01)。毎年の開発者登録と consumerKey の更新が必要。
+- 現在の fetcher は取得できない路線を `unknown` にするので、空白期間に平常運転と誤表示することはない。
+
+B. 公式・個人向けの運行情報メールを受信して読む(恒久的に使える唯一の候補)
+
+- 東急: 公式「東急線運行情報メール」(無料、15 分以上の遅れ・運転見合わせで配信)。目黒線を個別に選べるかは登録画面で要確認。
+- JR山手線: JR東日本公式のメール配信は見つからない(公式はアプリと LINE が中心)。Yahoo!路線情報の運行情報メール(最大 10 路線)が候補。公式ではない。利用規約上、自分宛てのメールをプログラムで読むことに問題がないかを実装前に確認する。
+- 構成案: 専用アドレスで受信し、サーバーが IMAP などで定期的に読んで TrafficData に変換する。メールの認証情報は `server/local.env` に置く。
+- 弱点: メールは遅延時にしか来ないので、メールがないことを平常運転の確認とは扱えない(表示は「遅延情報なし」)。復旧メールの有無は未確認で、取りこぼしに備えて一定時間で `unknown` に戻す仕組みが要る。書式が変わると読めなくなるので、読めない時は `unknown` にする。
+
+### Recommendation
+
+A を続けながら、2027-03-12 までに B を予備として用意する。山手線と目黒線は必須路線のため、年度間の空白期間を `unknown` のまま放置しない。
+
+### Next steps
+
+1. ユーザーが専用アドレスで東急線運行情報メールと Yahoo!路線情報の運行情報メールに登録し、実際のメール(遅延、運転見合わせ、復旧)を保存する。
+2. 実物の書式と復旧メールの有無を確認してから B を設計する。設計時に Yahoo の利用規約を確認する。
+3. チャレンジ2027 の発表を確認し、A の空白期間の長さを見積もる。

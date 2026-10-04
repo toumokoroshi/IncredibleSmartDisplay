@@ -99,7 +99,7 @@ flowchart LR
 | NHK RSS | ニュース(ローカル) | local-server | 不要 | 再配布ライセンス不明確のため **LAN 内表示限定** |
 | ITmedia / Hacker News RSS | ニュース(Pages) | GitHub Actions | 不要 | Pages 公開ビルド用 |
 | ODPT Center | 都営三田線の運行情報 | local-server | consumerKey | 恒久提供、CC BY |
-| ODPT Challenge2026 | 東急目黒線 / JR山手線の運行情報 | local-server | 別 consumerKey | **2027-03-12 で提供保証終了** |
+| ODPT Challenge2026 | 東急目黒線 / JR山手線の運行情報 | local-server | 別 consumerKey | **2027-03-12 で提供保証終了**。恒久的な代替は未確定(Addendum §21) |
 | GitHub Pages / Actions | 公開デモ配信、CI | - | GitHub | kiosk の主配信ではなくなった(2026-07-19〜) |
 
 ---
@@ -587,7 +587,7 @@ Cloudflare Access 方式(Addendum §13)は不採用になった。ホームサ�
 | 7 | `useMidnightRefresh` が `["weather", "calendar"]` を shared hook 内に直書きしている(「shared layer に Widget type switch を増やさない」に反する) | `src/hooks/useMidnightRefresh.ts` | 解消(2026-10-03、`refreshAtMidnight`) |
 | 8 | データ契約が 2 か所に別々に書かれている(Service の手書き型ガードと definition の zod schema)。片方だけ更新されるとずれる | `calendarService.ts` と `calendar.definition.ts` など | 解消(2026-10-03、`widgets/{name}/schema.ts`) |
 | 9 | Header の「最終更新」は frontend の取得成功時刻で、データ自体の鮮度(`generatedAt`)ではない。generator が止まって古い JSON を返し続けても `success` に見える | `useWidgetData.ts`、`headerStatus.ts` | 未対応 |
-| 10 | ODPT Challenge2026 の提供保証が 2027-03-12 で終わり、東急目黒線と JR山手線は `unknown` になる見込み。代替(鉄道コム RSS)は未実装 | Addendum §17 | 未対応 |
+| 10 | ODPT Challenge2026 の提供保証が 2027-03-12 で終わり、東急目黒線と JR山手線は `unknown` になる見込み。以前の代替案(鉄道コム RSS)は提供されていなかった | Addendum §17、§21 | 調査済み・方針未決(2026-10-04、Addendum §21) |
 | 11 | 系統 A は開発用 PC 上で動いており、PC のスリープ・再起動・Windows Update でサーバーが止まる。死活監視はない | `server/`、Addendum §17 | 未対応 |
 | 12 | `public/pets/` に約 57 MB の JPEG が commit されており、系統 B で公開もされている | `public/pets/` | 未対応 |
 | 13 | 旧 `development` branch がローカルと remote に残っている | `git branch -a` | 未対応 |
