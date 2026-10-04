@@ -439,6 +439,28 @@ Decision guide:
 
 ## 14. Kiosk app-shell refresh
 
+### Decision (2026-10-04): app-side 6-hour reload
+
+ページ全体のリロードはアプリ側で行う。
+
+- `useAutoReload` が `dashboard.config.ts` の `app.autoReload`(現在 `intervalMinutes: 360`)に従い、ページ読み込みから 6 時間ごとに `window.location.reload()` する。
+- Fully Kiosk Browser の Scheduled reload / Periodic reload は使わない。アプリ側と二重にリロードしないため。Fully Kiosk 側は `Auto Reload on Internet Reconnect` だけを使う。
+- Version 検知(version.json polling など)は引き続き実装しない。
+
+理由:
+
+- 下の旧方針が Fully Kiosk の hard reload を選んだのは、GitHub Pages / CDN が古い `index.html` を返す問題への対策だった。ローカルサーバー(§17、§19)は `index.html`、`/data/*`、`manifest.json` を `no-store` で返すので、通常のリロードで最新のビルドを取得できる。
+- 設定が repository の config にあり、テスト(`useRefreshTriggers.test.tsx`)と履歴で管理できる。Fully Kiosk の設定はタブレットの中にしかなく、見落としやすい。
+
+受け入れる点:
+
+- リロード時刻は固定ではない(ページを読み込んでから 6 時間後)。Detail 表示中でもリロードされて home に戻る。
+- リロードの瞬間にサーバーが止まっていると読み込みに失敗し、アプリのタイマーも動かないため自動では復帰しない(Fully Kiosk の旧方針でも同じ)。サーバー復旧後に手動で再読み込みする。
+
+### Superseded plan (Fully Kiosk 04:00 hard reload)
+
+**Status (2026-10-04): Superseded** by the decision above. 以下は GitHub Pages 配信時の検討として残す。
+
 Fully Kiosk Browser は同一タブを常時表示し続けるため、GitHub Pages へ新しい build を deploy しても、起動中の SPA はメモリ上の旧 JS/HTML を使い続け、`dashboard.config.ts` や schemaVersion の変更が反映されない。
 
 Rules:

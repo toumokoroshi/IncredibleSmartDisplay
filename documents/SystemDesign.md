@@ -580,7 +580,7 @@ Cloudflare Access 方式(Addendum §13)は不採用になった。ホームサ�
 | --- | --- | --- | --- |
 | 1 | README の Fully Kiosk Start URL が GitHub Pages のままで、系統 A の URL がない | `README.md`「Fully Kiosk Browser 推奨設定」 | 解消(2026-10-03) |
 | 2 | README の「交通情報 JSON の手動運用」が旧 8 路線・手動更新前提のまま | `README.md`、Addendum §17 | 解消(2026-10-03) |
-| 3 | 全体リロードの方針が食い違う。Addendum §14 は「アプリ側に実装せず Fully Kiosk の 04:00 hard reload」、README と config は「アプリ側 `autoReload`(6 時間)を使い Fully Kiosk の periodic reload は使わない」 | Addendum §14、`README.md`、`dashboard.config.ts` | 未対応 |
+| 3 | 全体リロードの方針が食い違う。Addendum §14 は「アプリ側に実装せず Fully Kiosk の 04:00 hard reload」、README と config は「アプリ側 `autoReload`(6 時間)を使い Fully Kiosk の periodic reload は使わない」 | Addendum §14、`README.md`、`dashboard.config.ts` | 解消(2026-10-04、アプリ側 6 時間ごとに統一) |
 | 4 | Traffic 手動ソースの鮮度警告(30 日閾値、`confirmedAt`)が文書にあるが未実装 | Addendum §6、`scripts/generate-traffic-json.mjs` | 文書から廃止(2026-10-03、Addendum §6) |
 | 5 | `index.html` が `lang="en"` / `title="temp-scaffold"` のまま | Addendum §16 | 未対応 |
 | 6 | `theme`(`mode: "dark"` など)、`layout`、`commands` の config 値がどこからも参照されていない。UI は常時ライトテーマ | `src/types/dashboard.ts`、`grep` 結果 | 解消(2026-10-03、Addendum §20) |

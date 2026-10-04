@@ -439,7 +439,7 @@ Browser layout automation が使える場合は `collectLayoutProbeResults` と 
 - `npm run build`(`VITE_BASE_PATH` 未設定、base は `/`)で作った `dist/` を `npm run serve:local` で配信する。
 - `/data/*.json` は `server/generated/data/` の再生成版を優先し、無ければ `dist/` 同梱版を返す。
 - Generator が失敗した場合は前回生成した JSON を配信し続け、`/healthz` に最終成功時刻とエラーを記録する。
-- `/data/*`、HTML、`manifest.json` は `no-store` で返す。新しいビルドはタブレットの次回リロードで反映される。
+- `/data/*`、HTML、`manifest.json` は `no-store` で返す。新しいビルドは、アプリ側の全体リロード(`app.autoReload`、6 時間ごと)か手動の再読み込みでタブレットに反映される。Fully Kiosk の定期リロードは使わない(Addendum §14)。
 
 GitHub Pages(公開デモ、廃止予定):
 

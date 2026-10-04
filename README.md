@@ -218,7 +218,7 @@ npm.cmd run prepare-pet-photos
 - Remote Admin: OFFから開始。必要になったら強いパスワードを設定して有効化する
 - Motion Detection: OFFから開始
 
-リロード方針:
+リロード方針(理由は `documents/ImplementationPlan_Addendum.md` §14):
 
 - app側: `dashboard.config.ts` の `autoReload` を使う
 - Fully Kiosk側: network reconnect の再読み込みだけ使う
