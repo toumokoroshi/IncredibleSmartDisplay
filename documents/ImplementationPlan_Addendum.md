@@ -778,3 +778,11 @@ A を続けながら、2027-03-12 までに B を予備として用意する。�
 - ローカルサーバーは `MAIL_IMAP_USER` と `MAIL_IMAP_PASSWORD` が両方設定されている時だけ、`trafficMail` ジョブとして 5 分ごとに実行する。`/healthz` に結果が出る。
 - エラーはサーバー応答の文面を含めず、「IMAP authentication failed」か「IMAP collection failed (コード)」にして、アカウント名やパスワードがログと `/healthz` に出ないようにした。
 - この段階ではメールを解釈せず、画面の表示も変わらない。
+
+### Stage 2: mail state and ODPT merge rule (2026-10-08)
+
+- `scripts/traffic-mail-state.mjs` は、第 3 段階の読み取り処理が `server/generated/mail/events.json` に書くイベント(路線 ID、`delayed` / `partiallyDelayed` / `suspended` / `recovered`、受信時刻、送信元、任意の文言)を入力にする。形の合わないイベントは捨てる。
+- 路線ごとに最新のイベントから状態を決める。`recovered` は「解消」で、`normal` にはしない。異常のイベントは、最後のメールから `TRAFFIC_MAIL_TTL_MINUTES`(仮に 180 分)を過ぎると「期限切れ」として扱い、使わない。
+- 統合ルール(`mergeMailIntoTrafficLines`): ODPT が `unknown` 以外を返した路線は ODPT をそのまま使う。ODPT が `unknown` の路線だけ、有効な異常イベントがあればメールの状態に置き換える。表示を有効にする段階で使う。
+- シャドー比較: ローカルサーバーの traffic ジョブが ODPT の生成後に ODPT とメールの状態を比べ、食い違いを `server/generated/mail/shadow-log.jsonl` に追記する。記録するのは路線 ID、種類(`mailFillsUnknown`、`mailIncidentOdptNormal`、`odptIncidentNoMail`、`statusMismatch`)、双方の状態と受信時刻だけで、メールの文言は書かない。配信する `traffic.json` は ODPT だけのまま。比較が失敗しても traffic ジョブは失敗させない。
+- イベントを書く読み取り処理はまだないので、この段階では比較も何も起きない。

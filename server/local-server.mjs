@@ -6,6 +6,7 @@ import { ImapFlow } from "imapflow";
 import { generateNewsJson } from "../scripts/generate-news-json.mjs";
 import { generateOdptTrafficJsonFromEnv } from "../scripts/generate-traffic-json-from-odpt.mjs";
 import { collectTrafficMail, readMailCollectorConfig } from "../scripts/traffic-mail-collector.mjs";
+import { DEFAULT_MAIL_INCIDENT_TTL_MINUTES, recordTrafficMailShadow } from "../scripts/traffic-mail-state.mjs";
 
 // LAN-only feeds. NHK headlines must not be committed or deployed to GitHub Pages
 // (redistribution is not clearly licensed), so the generated output lives in
@@ -55,6 +56,7 @@ loadLocalEnvFileIfPresent(resolve(repoRoot, "server", "local.env"));
 const config = {
   host: process.env.LOCAL_SERVER_HOST ?? "0.0.0.0",
   newsRefreshMinutes: parsePositiveInteger(process.env.NEWS_REFRESH_MINUTES, 30),
+  mailIncidentTtlMinutes: parsePositiveInteger(process.env.TRAFFIC_MAIL_TTL_MINUTES, DEFAULT_MAIL_INCIDENT_TTL_MINUTES),
   mailRefreshMinutes: parsePositiveInteger(process.env.MAIL_REFRESH_MINUTES, 5),
   port: parsePositiveInteger(process.env.LOCAL_SERVER_PORT, 8080),
   trafficRefreshMinutes: parsePositiveInteger(process.env.TRAFFIC_REFRESH_MINUTES, 5),
@@ -79,11 +81,13 @@ const jobs = [
   {
     intervalMinutes: config.trafficRefreshMinutes,
     name: "traffic",
-    run: () =>
-      generateOdptTrafficJsonFromEnv({
+    run: async () => {
+      const trafficData = await generateOdptTrafficJsonFromEnv({
         ...process.env,
         TRAFFIC_OUTPUT_PATH: resolve(generatedDataDir, "traffic.json"),
-      }),
+      });
+      await runTrafficMailShadow(trafficData.lines);
+    },
   },
   ...(mailConfig === null
     ? []
@@ -221,6 +225,24 @@ async function runJob(job) {
     state.lastError = error instanceof Error ? error.message : String(error);
     state.lastErrorAt = new Date().toISOString();
     console.warn(`[local-server] ${job.name} generation failed: ${state.lastError}`);
+  }
+}
+
+// Shadow mode (Addendum §21): compare mail-derived states with ODPT and log disagreements, without
+// changing the served traffic.json. A failure here must not fail the traffic job.
+async function runTrafficMailShadow(odptLines) {
+  try {
+    const { disagreements } = await recordTrafficMailShadow({
+      eventsPath: resolve(generatedMailDir, "events.json"),
+      logPath: resolve(generatedMailDir, "shadow-log.jsonl"),
+      odptLines,
+      ttlMinutes: config.mailIncidentTtlMinutes,
+    });
+    if (disagreements.length > 0) {
+      console.log(`[local-server] traffic mail shadow: ${disagreements.map(({ kind, lineId }) => `${lineId}=${kind}`).join(", ")}`);
+    }
+  } catch (error) {
+    console.warn(`[local-server] traffic mail shadow failed: ${error instanceof Error ? error.message : String(error)}`);
   }
 }
 
