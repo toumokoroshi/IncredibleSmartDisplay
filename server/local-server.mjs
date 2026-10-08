@@ -2,8 +2,10 @@ import { createServer } from "node:http";
 import { readFile } from "node:fs/promises";
 import { dirname, extname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { ImapFlow } from "imapflow";
 import { generateNewsJson } from "../scripts/generate-news-json.mjs";
 import { generateOdptTrafficJsonFromEnv } from "../scripts/generate-traffic-json-from-odpt.mjs";
+import { collectTrafficMail, readMailCollectorConfig } from "../scripts/traffic-mail-collector.mjs";
 
 // LAN-only feeds. NHK headlines must not be committed or deployed to GitHub Pages
 // (redistribution is not clearly licensed), so the generated output lives in
@@ -43,6 +45,8 @@ const MIME_TYPES = {
 const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const distDir = resolve(repoRoot, "dist");
 const generatedDataDir = resolve(repoRoot, "server", "generated", "data");
+// Raw operation-info mails (Addendum §21). Deliberately outside generatedDataDir so they are never served.
+const generatedMailDir = resolve(repoRoot, "server", "generated", "mail");
 
 // server/local.env (gitignored) holds ODPT_CENTER_CONSUMER_KEY / ODPT_CHALLENGE_CONSUMER_KEY. It is optional:
 // operators can also export these in the shell before running `npm run serve:local`.
@@ -51,9 +55,12 @@ loadLocalEnvFileIfPresent(resolve(repoRoot, "server", "local.env"));
 const config = {
   host: process.env.LOCAL_SERVER_HOST ?? "0.0.0.0",
   newsRefreshMinutes: parsePositiveInteger(process.env.NEWS_REFRESH_MINUTES, 30),
+  mailRefreshMinutes: parsePositiveInteger(process.env.MAIL_REFRESH_MINUTES, 5),
   port: parsePositiveInteger(process.env.LOCAL_SERVER_PORT, 8080),
   trafficRefreshMinutes: parsePositiveInteger(process.env.TRAFFIC_REFRESH_MINUTES, 5),
 };
+
+const mailConfig = readMailCollectorConfig(process.env);
 
 const jobStates = new Map();
 
@@ -78,7 +85,32 @@ const jobs = [
         TRAFFIC_OUTPUT_PATH: resolve(generatedDataDir, "traffic.json"),
       }),
   },
+  ...(mailConfig === null
+    ? []
+    : [
+        {
+          intervalMinutes: config.mailRefreshMinutes,
+          name: "trafficMail",
+          run: () =>
+            collectTrafficMail({
+              createClient: () =>
+                new ImapFlow({
+                  auth: { pass: mailConfig.password, user: mailConfig.user },
+                  host: mailConfig.host,
+                  logger: false,
+                  port: mailConfig.port,
+                  secure: true,
+                }),
+              mailbox: mailConfig.mailbox,
+              storageDir: generatedMailDir,
+            }),
+        },
+      ]),
 ];
+
+if (mailConfig === null) {
+  console.log("[local-server] trafficMail collector disabled (MAIL_IMAP_USER / MAIL_IMAP_PASSWORD not set)");
+}
 
 for (const job of jobs) {
   jobStates.set(job.name, { lastError: null, lastErrorAt: null, lastSuccessAt: null });

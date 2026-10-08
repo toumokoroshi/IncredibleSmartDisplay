@@ -444,7 +444,7 @@ flowchart LR
 | bind | `0.0.0.0:8080`(LAN 上の全端末から到達可能) |
 | 認証 | なし |
 | メソッド | GET / HEAD のみ(他は 405) |
-| パス | `..` と NUL を拒否。`dist/` と `server/generated/data/` 配下だけを配信 |
+| パス | `..` と NUL を拒否。`dist/` と `server/generated/data/` 配下だけを配信(受信メールを置く `server/generated/mail/` は配信しない) |
 | `/healthz` | job ごとの最終成功 / 失敗時刻とエラーメッセージ(URL・key は含めない) |
 | 通信 | 平文 HTTP(LAN 内前提) |
 
@@ -490,6 +490,8 @@ npm.cmd run serve:local
 | `NEWS_FEEDS_JSON` | NHK cat0 + cat5 | フィード一覧(JSON 配列) |
 | `NEWS_MAX_ITEMS` / `NEWS_TIMEOUT_MS` | `5` / `15000` | 件数・タイムアウト |
 | `ODPT_CENTER_CONSUMER_KEY` / `ODPT_CHALLENGE_CONSUMER_KEY` | なし | 未設定の路線は `unknown` |
+| `MAIL_IMAP_USER` / `MAIL_IMAP_PASSWORD` | なし | 運行情報メールの受信(Addendum §21)。両方あるときだけ有効。Gmail のアプリパスワードを使う |
+| `MAIL_IMAP_HOST` / `MAIL_IMAP_PORT` / `MAIL_IMAP_MAILBOX` / `MAIL_REFRESH_MINUTES` | `imap.gmail.com` / `993` / `INBOX` / `5` | 受信先と間隔 |
 
 - 自動起動: `server/autostart-smart-display-server.cmd` を Windows の Startup フォルダ(`shell:startup`)へコピーする。
 - frontend を変更したら `npm run build` をやり直す。サーバーは `dist/` を読むだけなので再起動は不要だが、タブレット側は再読込(6 時間ごとの autoReload か手動)まで旧ビルドのまま動く。
