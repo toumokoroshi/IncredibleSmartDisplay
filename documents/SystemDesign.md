@@ -493,6 +493,7 @@ npm.cmd run serve:local
 | `MAIL_IMAP_USER` / `MAIL_IMAP_PASSWORD` | なし | 運行情報メールの受信(Addendum §21)。両方あるときだけ有効。Gmail のアプリパスワードを使う |
 | `MAIL_IMAP_HOST` / `MAIL_IMAP_PORT` / `MAIL_IMAP_MAILBOX` / `MAIL_REFRESH_MINUTES` | `imap.gmail.com` / `993` / `INBOX` / `5` | 受信先と間隔 |
 | `TRAFFIC_MAIL_TTL_MINUTES` | `180`(仮) | メールで届いた遅延・見合わせを有効とみなす時間。過ぎると使わない |
+| `TRAFFIC_MAIL_YAHOO_ENABLED` | なし(無効) | `1` で Yahoo!路線情報のメールも読み取る。利用規約の確認待ち(Addendum §21) |
 
 - 自動起動: `server/autostart-smart-display-server.cmd` を Windows の Startup フォルダ(`shell:startup`)へコピーする。
 - frontend を変更したら `npm run build` をやり直す。サーバーは `dist/` を読むだけなので再起動は不要だが、タブレット側は再読込(6 時間ごとの autoReload か手動)まで旧ビルドのまま動く。

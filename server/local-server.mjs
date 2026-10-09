@@ -6,6 +6,7 @@ import { ImapFlow } from "imapflow";
 import { generateNewsJson } from "../scripts/generate-news-json.mjs";
 import { generateOdptTrafficJsonFromEnv } from "../scripts/generate-traffic-json-from-odpt.mjs";
 import { collectTrafficMail, readMailCollectorConfig } from "../scripts/traffic-mail-collector.mjs";
+import { buildMailTrafficEvents, enabledMailTrafficSources, writeMailTrafficEvents } from "../scripts/traffic-mail-parser.mjs";
 import { DEFAULT_MAIL_INCIDENT_TTL_MINUTES, recordTrafficMailShadow } from "../scripts/traffic-mail-state.mjs";
 
 // LAN-only feeds. NHK headlines must not be committed or deployed to GitHub Pages
@@ -95,8 +96,8 @@ const jobs = [
         {
           intervalMinutes: config.mailRefreshMinutes,
           name: "trafficMail",
-          run: () =>
-            collectTrafficMail({
+          run: async () => {
+            await collectTrafficMail({
               createClient: () =>
                 new ImapFlow({
                   auth: { pass: mailConfig.password, user: mailConfig.user },
@@ -107,7 +108,9 @@ const jobs = [
                 }),
               mailbox: mailConfig.mailbox,
               storageDir: generatedMailDir,
-            }),
+            });
+            await rebuildMailTrafficEvents();
+          },
         },
       ]),
 ];
@@ -226,6 +229,20 @@ async function runJob(job) {
     state.lastErrorAt = new Date().toISOString();
     console.warn(`[local-server] ${job.name} generation failed: ${state.lastError}`);
   }
+}
+
+// Re-parse every stored mail into events.json (Addendum §21 stage 3). Only counts are logged.
+async function rebuildMailTrafficEvents() {
+  const { events, report } = await buildMailTrafficEvents({
+    rawDir: resolve(generatedMailDir, "raw"),
+    sources: enabledMailTrafficSources(process.env),
+  });
+  await writeMailTrafficEvents({
+    events,
+    eventsPath: resolve(generatedMailDir, "events.json"),
+    report,
+    reportPath: resolve(generatedMailDir, "parse-report.json"),
+  });
 }
 
 // Shadow mode (Addendum §21): compare mail-derived states with ODPT and log disagreements, without

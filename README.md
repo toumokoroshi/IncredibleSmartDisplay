@@ -144,7 +144,8 @@ npm.cmd run serve:local  # http://<サーバーPCのLAN IP>:8080/ で待ち受�
 - consumerKey が未設定の路線は `unknown`(取得失敗)と表示される
 - 運行情報メールの受信(任意、`documents/ImplementationPlan_Addendum.md` §21): `server/local.env` に専用 Gmail アドレス(`MAIL_IMAP_USER`)とアプリパスワード(`MAIL_IMAP_PASSWORD`)を書くと、5 分ごとに受信して `server/generated/mail/raw/` に原文を保存する。今は保存だけで、画面の表示には使わない。アプリパスワードは Google アカウントの「2 段階認証プロセス」を有効にしてから「アプリ パスワード」で発行する
 - `server/generated/mail/` には受信アドレスや配信停止用 URL などの個人情報が入る。commit したり、人に渡したりしない
-- ODPT とメールの食い違いは `server/generated/mail/shadow-log.jsonl` に記録される(メールの読み取り処理ができてから)。画面の表示は ODPT のまま変わらない
+- 受信したメールは毎回読み取り直され、結果が `server/generated/mail/events.json` と `parse-report.json`(メールごとの判定。ファイル名だけ)に出る。Yahoo!路線情報のメールは `TRAFFIC_MAIL_YAHOO_ENABLED=1` の時だけ読み取る
+- ODPT とメールの食い違いは `server/generated/mail/shadow-log.jsonl` に記録される。画面の表示は ODPT のまま変わらない
 - 自動起動: `server/autostart-smart-display-server.cmd` を Startup フォルダ(Win+R → `shell:startup`)へコピーする。やめる時はコピーを削除する
 - サーバーは作業ディレクトリの `dist/` を配信する。`develop` や `feature/*` を checkout した状態で `build` すると、その内容がタブレットに出る。実機に出すビルドは `main` で作る
 - Windows Defender Firewall で node.exe を許可する時は「プライベート ネットワーク」だけにする。ルーターのポート開放はしない(理由は Addendum §19)

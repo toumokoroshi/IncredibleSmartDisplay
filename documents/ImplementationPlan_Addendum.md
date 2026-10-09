@@ -786,3 +786,25 @@ A を続けながら、2027-03-12 までに B を予備として用意する。�
 - 統合ルール(`mergeMailIntoTrafficLines`): ODPT が `unknown` 以外を返した路線は ODPT をそのまま使う。ODPT が `unknown` の路線だけ、有効な異常イベントがあればメールの状態に置き換える。表示を有効にする段階で使う。
 - シャドー比較: ローカルサーバーの traffic ジョブが ODPT の生成後に ODPT とメールの状態を比べ、食い違いを `server/generated/mail/shadow-log.jsonl` に追記する。記録するのは路線 ID、種類(`mailFillsUnknown`、`mailIncidentOdptNormal`、`odptIncidentNoMail`、`statusMismatch`)、双方の状態と受信時刻だけで、メールの文言は書かない。配信する `traffic.json` は ODPT だけのまま。比較が失敗しても traffic ジョブは失敗させない。
 - イベントを書く読み取り処理はまだないので、この段階では比較も何も起きない。
+
+### Stage 3: provisional parser (2026-10-09)
+
+実物の観察(2026-10-09 時点、受信 25 通):
+
+- 東急線運行情報メール: 届いたのは登録案内と登録完了の 2 通だけで、運行情報メールはまだない。送信元 `train@traininformation.tokyu.co.jp`、`text/plain`、ISO-2022-JP、quoted-printable。Gmail の Authentication-Results で DKIM pass。登録内容は目黒線、全曜日、始発から終電まで全時間帯。
+- Yahoo!路線情報: 運行情報メールを 1 通受信(愛知環状鉄道線。登録路線がユーザーの意図と違う可能性があり確認中)。送信元 `alerts-transit@mail.yahoo.co.jp`、`text/plain`、UTF-8、base64、DKIM pass。本文は「路線名：○○」、状況の文、「（○月○日○時○分現在）」の順。データ提供はレスキューナウ。Yahoo!路線情報の運行情報の提供基準は首都圏 JR 線 15 分、その他 30 分以上の遅延。
+
+実装(`scripts/traffic-mail-parser.mjs`):
+
+- 依存を増やさない最小の MIME 解読。単一パートの `text/plain`(UTF-8 / ISO-2022-JP / Shift_JIS、7bit / 8bit / base64 / quoted-printable)だけを読み、それ以外は `unsupportedFormat` としてイベントを作らない。
+- 送信元は、From のアドレスと、一番上の Authentication-Results(Gmail が受信時に付ける)の `dkim=pass header.i=@<送信元ドメイン>` の両方で確認する。下の方の Authentication-Results は送信者が書けるので見ない。
+- 東急は件名に「会員登録」「登録・変更」などを含むメールを運行情報として扱わない。本文は実物がまだないので、設定した路線名を含み、分類できる最初の段落を使う仮の規則。
+- Yahoo は「路線名：」の行と、「現在」の行までの文を使う(実物 1 通に基づく)。路線名は `山手線`、`東急目黒線` をダッシュボードの路線 ID に対応させ、それ以外は `unmappedLine` として無視する。
+- 分類(仮): 「平常通り / 平常運転 / ほぼ平常」→ 復旧。「運転再開」で遅れの言葉がなければ復旧。「見合わせ / 運休 / 運転を中止」→ 見合わせ(「再開」を含む場合は除く)。「遅れ / 遅延 / ダイヤが乱れ」→ 遅延(「一部」を含めば一部遅延)。どれにも当たらなければイベントを作らない。ODPT 側は「遅延」しか見ないが、メールは「遅れ」と書くため、メール用に別の規則にした。
+- メール受信ジョブの後に、保存済みの全メールからイベントを作り直し、`server/generated/mail/events.json` に書く。各メールの判定結果はファイル名だけを `parse-report.json` に記録する(本文は書かない)。
+- 受信済みの実物 25 通で試した結果は、東急の登録メール 2 通が「運行情報ではない」、Yahoo の愛知環状鉄道線が「対象外の路線」、残りは無関係の送信元で、誤ったイベントは 0 件。
+
+Yahoo の利用条件:
+
+- 検索結果の要約に「Yahoo!路線情報から提供されているデータおよび画面の無断転載、複写、電子媒体等への保存や加工は禁じられています」という一文があったが、2026-10-09 時点でヘルプと運行情報ページからは原文を確認できなかった。東急の利用規約は私的使用目的なら可。
+- このため Yahoo のメールは `TRAFFIC_MAIL_YAHOO_ENABLED=1` を設定した時だけ読み取る(既定は無効)。ユーザーが Yahoo の利用規約を確認してから判断する。受信箱から原文を保存する処理(第 1 段階)は Yahoo のメールも対象のまま。
