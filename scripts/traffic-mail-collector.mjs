@@ -32,7 +32,7 @@ export function readMailCollectorConfig(env = process.env) {
 
 // createClient returns a fresh ImapFlow-compatible client per run, because an ImapFlow instance
 // cannot be reused after logout. Tests pass a fake client.
-export async function collectTrafficMail({ createClient, mailbox = DEFAULT_IMAP_MAILBOX, storageDir }) {
+export async function collectTrafficMail({ createClient, mailbox = DEFAULT_IMAP_MAILBOX, now = () => new Date(), storageDir }) {
   const statePath = join(storageDir, "state.json");
   const rawDir = join(storageDir, "raw");
   const previousState = await readState(statePath);
@@ -57,7 +57,7 @@ export async function collectTrafficMail({ createClient, mailbox = DEFAULT_IMAP_
             continue;
           }
 
-          await saveMessage(rawDir, uidValidity, message);
+          await saveMessage(rawDir, uidValidity, message, now());
           nextLastUid = Math.max(nextLastUid, message.uid);
           saved += 1;
         }
@@ -75,13 +75,16 @@ export async function collectTrafficMail({ createClient, mailbox = DEFAULT_IMAP_
   }
 }
 
-async function saveMessage(rawDir, uidValidity, message) {
+async function saveMessage(rawDir, uidValidity, message, fetchedAt) {
   const baseName = `${uidValidity}-${String(message.uid).padStart(8, "0")}`;
   await writeFile(join(rawDir, `${baseName}.eml`), message.source);
   await writeFile(
     join(rawDir, `${baseName}.json`),
     `${JSON.stringify(
       {
+        // Retention is counted from fetchedAt (Addendum §21), so a backlog fetched after downtime
+        // still gets its full retention window.
+        fetchedAt: fetchedAt.toISOString(),
         from: message.envelope?.from?.map((sender) => sender.address).filter(Boolean) ?? [],
         receivedAt: toIsoString(message.internalDate),
         subject: message.envelope?.subject ?? null,

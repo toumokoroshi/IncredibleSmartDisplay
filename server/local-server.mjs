@@ -7,6 +7,15 @@ import { generateNewsJson } from "../scripts/generate-news-json.mjs";
 import { generateOdptTrafficJsonFromEnv } from "../scripts/generate-traffic-json-from-odpt.mjs";
 import { collectTrafficMail, readMailCollectorConfig } from "../scripts/traffic-mail-collector.mjs";
 import { buildMailTrafficEvents, enabledMailTrafficSources, writeMailTrafficEvents } from "../scripts/traffic-mail-parser.mjs";
+import {
+  DEFAULT_MAIL_RETENTION_HOURS,
+  DEFAULT_MAIL_SAMPLE_RETENTION_DAYS,
+  DEFAULT_SHADOW_LOG_RETENTION_DAYS,
+  pruneShadowLog,
+  pruneStoredMails,
+  resolveMailRetention,
+  sampleFilesFromReport,
+} from "../scripts/traffic-mail-retention.mjs";
 import { DEFAULT_MAIL_INCIDENT_TTL_MINUTES, recordTrafficMailShadow } from "../scripts/traffic-mail-state.mjs";
 
 // LAN-only feeds. NHK headlines must not be committed or deployed to GitHub Pages
@@ -64,6 +73,14 @@ const config = {
 };
 
 const mailConfig = readMailCollectorConfig(process.env);
+const mailRetention = {
+  ...resolveMailRetention({
+    incidentTtlMinutes: config.mailIncidentTtlMinutes,
+    retentionHours: parsePositiveInteger(process.env.TRAFFIC_MAIL_RETENTION_HOURS, DEFAULT_MAIL_RETENTION_HOURS),
+    sampleRetentionDays: parsePositiveInteger(process.env.TRAFFIC_MAIL_SAMPLE_RETENTION_DAYS, DEFAULT_MAIL_SAMPLE_RETENTION_DAYS),
+  }),
+  shadowLogRetentionDays: parsePositiveInteger(process.env.TRAFFIC_MAIL_SHADOW_LOG_RETENTION_DAYS, DEFAULT_SHADOW_LOG_RETENTION_DAYS),
+};
 
 const jobStates = new Map();
 
@@ -109,7 +126,8 @@ const jobs = [
               mailbox: mailConfig.mailbox,
               storageDir: generatedMailDir,
             });
-            await rebuildMailTrafficEvents();
+            const report = await rebuildMailTrafficEvents();
+            await pruneMailFiles(report);
           },
         },
       ]),
@@ -243,6 +261,25 @@ async function rebuildMailTrafficEvents() {
     report,
     reportPath: resolve(generatedMailDir, "parse-report.json"),
   });
+  return report;
+}
+
+// Deletes only local files (Addendum §21): stored mails past their retention and old shadow-log entries.
+// Gmail and state.json are untouched, so deleted mails are not fetched again.
+async function pruneMailFiles(report) {
+  const { deleted } = await pruneStoredMails({
+    rawDir: resolve(generatedMailDir, "raw"),
+    retentionHours: mailRetention.retentionHours,
+    sampleFiles: sampleFilesFromReport(report),
+    sampleRetentionHours: mailRetention.sampleRetentionHours,
+  });
+  const { removed } = await pruneShadowLog({
+    logPath: resolve(generatedMailDir, "shadow-log.jsonl"),
+    retentionDays: mailRetention.shadowLogRetentionDays,
+  });
+  if (deleted > 0 || removed > 0) {
+    console.log(`[local-server] mail retention: deleted ${deleted} stored mail(s), ${removed} shadow-log entr${removed === 1 ? "y" : "ies"}`);
+  }
 }
 
 // Shadow mode (Addendum §21): compare mail-derived states with ODPT and log disagreements, without

@@ -144,6 +144,7 @@ npm.cmd run serve:local  # http://<サーバーPCのLAN IP>:8080/ で待ち受�
 - consumerKey が未設定の路線は `unknown`(取得失敗)と表示される
 - 運行情報メールの受信(任意、`documents/ImplementationPlan_Addendum.md` §21): `server/local.env` に専用 Gmail アドレス(`MAIL_IMAP_USER`)とアプリパスワード(`MAIL_IMAP_PASSWORD`)を書くと、5 分ごとに受信して `server/generated/mail/raw/` に原文を保存する。今は保存だけで、画面の表示には使わない。アプリパスワードは Google アカウントの「2 段階認証プロセス」を有効にしてから「アプリ パスワード」で発行する
 - `server/generated/mail/` には受信アドレスや配信停止用 URL などの個人情報が入る。commit したり、人に渡したりしない
+- 保存したメールは取り込みから 1 日で自動削除される。運行情報メールは読み取り処理の確認用に 30 日残す。削除されるのは手元のファイルだけで、Gmail の受信箱は変わらない(`documents/ImplementationPlan_Addendum.md` §21)
 - 受信したメールは毎回読み取り直され、結果が `server/generated/mail/events.json` と `parse-report.json`(メールごとの判定。ファイル名だけ)に出る。Yahoo!路線情報のメールは `TRAFFIC_MAIL_YAHOO_ENABLED=1` の時だけ読み取る
 - ODPT とメールの食い違いは `server/generated/mail/shadow-log.jsonl` に記録される。画面の表示は ODPT のまま変わらない
 - 自動起動: `server/autostart-smart-display-server.cmd` を Startup フォルダ(Win+R → `shell:startup`)へコピーする。やめる時はコピーを削除する

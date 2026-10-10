@@ -57,12 +57,14 @@ describe("collectTrafficMail", () => {
   it("saves each message as raw .eml with a metadata sidecar and records the last UID", async () => {
     const client = fakeClient({ messages: [message(1), message(2, "【東急線運行情報】")] });
 
-    await expect(collectTrafficMail({ createClient: () => client, storageDir })).resolves.toEqual({ saved: 2 });
+    const fetchedAt = new Date("2026-10-10T01:02:03.000Z");
+    await expect(collectTrafficMail({ createClient: () => client, now: () => fetchedAt, storageDir })).resolves.toEqual({ saved: 2 });
 
     const files = (await readdir(join(storageDir, "raw"))).sort();
     expect(files).toEqual(["100-00000001.eml", "100-00000001.json", "100-00000002.eml", "100-00000002.json"]);
     expect(await readFile(join(storageDir, "raw", "100-00000002.eml"), "utf8")).toContain("body 2");
     expect(JSON.parse(await readFile(join(storageDir, "raw", "100-00000002.json"), "utf8"))).toEqual({
+      fetchedAt: "2026-10-10T01:02:03.000Z",
       from: ["train@traininformation.tokyu.co.jp"],
       receivedAt: "2026-10-07T23:00:00.000Z",
       subject: "【東急線運行情報】",
