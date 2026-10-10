@@ -12,7 +12,10 @@ import { formatHour, formatMeters, formatMetersPerSecond, formatPercent, formatP
 import { getDailyJudgementSummary, getDailyWeatherNote, getHourlyWeatherNote } from "./weatherInsights";
 import { buildWeatherTimeline, getCurrentHourlyIndex, getDayMarkerIndexes, getTimelineKey } from "./weatherTimeline";
 
-const meteoconsBaseUrl = resolvePublicAssetPath("icons/meteocons");
+// Only the single large "now" icon animates. Many animated icons at once (the hourly table) repaint every frame and
+// make scrolling janky on the kiosk tablet. Both variants are built by scripts/build-meteocons.mjs.
+const animatedMeteoconsBaseUrl = resolvePublicAssetPath("icons/meteocons/animated");
+const staticMeteoconsBaseUrl = resolvePublicAssetPath("icons/meteocons/static");
 
 export function WeatherWidget({ config, data, error, isEmpty, isHighlighted, status }: WidgetProps<WeatherSettings, WeatherData>) {
   return (
@@ -75,7 +78,7 @@ function WeatherDetailNow({ data }: { data: WeatherData }) {
         <p className="mt-2.5 text-[2rem] font-semibold leading-tight text-slate-300">{formatConditionLabel(condition)}</p>
       </div>
       <div className="weather-hero-icon grid shrink-0 place-items-center">
-        <WeatherConditionIcon condition={condition} size={256} />
+        <WeatherConditionIcon animated condition={condition} size={256} />
       </div>
       <div className="col-span-2 grid min-w-0 grid-cols-4 gap-3">
         <DetailWeatherStat icon={<Droplets size={16} />} label="湿度" value={formatPercent(data.humidityPercent)} />
@@ -123,7 +126,7 @@ function NowWeatherSummary({
         <WeatherModifierBadges modifiers={condition.modifiers} />
       </div>
       <div className={`weather-hero-icon grid shrink-0 place-items-center p-1 ${iconClassName}`}>
-        <WeatherConditionIcon condition={condition} size={iconSize} />
+        <WeatherConditionIcon animated condition={condition} size={iconSize} />
       </div>
     </div>
   );
@@ -335,7 +338,7 @@ function HourlyColumn({ isDayMarker, isNow, isPast, large = false, timelinePoint
         large
           ? "grid grid-rows-[2rem_3.55rem_1.9rem_1.9rem_1.9rem_2.45rem] justify-items-center text-center text-[1rem] font-semibold text-slate-600"
           : "grid grid-rows-[1.45rem_1.55rem_1.55rem_1.55rem_1.55rem_3.6rem] justify-items-center text-center text-[0.82rem] font-normal text-slate-600",
-        isPast ? "opacity-40 grayscale" : "",
+        isPast ? "opacity-40" : "",
         isDayMarker ? "bg-slate-950/[0.04]" : "",
       ].join(" ")}
     >
@@ -365,37 +368,47 @@ function WindDirectionIcon({ degrees, size }: { degrees?: number; size: number }
   return <Navigation size={size} style={{ transform: `rotate(${degrees ?? 0}deg)` }} />;
 }
 
-function WeatherConditionIcon({ condition, size }: { condition: WeatherDisplayCondition; size: number }) {
+function WeatherConditionIcon({ animated = false, condition, size }: { animated?: boolean; condition: WeatherDisplayCondition; size: number }) {
   const primaryIconName = getMeteoconsIconName(condition.kind, condition.isDaytime);
   const secondaryKind = condition.secondaryKind;
   const secondaryIconName = secondaryKind ? getMeteoconsIconName(secondaryKind, condition.isDaytime) : undefined;
 
   if (condition.transition === "stable" || secondaryKind === undefined || !secondaryIconName) {
-    return <WeatherIconImage iconName={primaryIconName} label={condition.label} size={size} />;
+    return <WeatherIconImage animated={animated} iconName={primaryIconName} label={condition.label} size={size} />;
   }
 
   if (condition.transition === "then") {
     return (
       <div className="flex items-center gap-1" aria-label={formatConditionLabel(condition)}>
-        <WeatherIconImage iconName={primaryIconName} label={condition.label} size={Math.round(size * 0.7)} />
+        <WeatherIconImage animated={animated} iconName={primaryIconName} label={condition.label} size={Math.round(size * 0.7)} />
         <span className="text-xl font-semibold text-slate-500">-&gt;</span>
-        <WeatherIconImage iconName={secondaryIconName} label={getKindLabel(secondaryKind)} size={Math.round(size * 0.7)} />
+        <WeatherIconImage animated={animated} iconName={secondaryIconName} label={getKindLabel(secondaryKind)} size={Math.round(size * 0.7)} />
       </div>
     );
   }
 
   return (
     <div className="relative" aria-label={formatConditionLabel(condition)}>
-      <WeatherIconImage iconName={primaryIconName} label={condition.label} size={size} />
+      <WeatherIconImage animated={animated} iconName={primaryIconName} label={condition.label} size={size} />
       <div className="absolute -bottom-1 -right-2 rounded-full bg-white/90 p-1 shadow-sm">
-        <WeatherIconImage iconName={secondaryIconName} label={getKindLabel(secondaryKind)} size={Math.round(size * 0.44)} />
+        <WeatherIconImage animated={animated} iconName={secondaryIconName} label={getKindLabel(secondaryKind)} size={Math.round(size * 0.44)} />
       </div>
     </div>
   );
 }
 
-function WeatherIconImage({ iconName, label, size }: { iconName: string; label: string; size: number }) {
-  return <img alt={label} className="drop-shadow-[0_8px_10px_rgba(15,23,42,0.14)]" height={size} src={`${meteoconsBaseUrl}/${iconName}.svg`} style={{ height: size, width: size }} width={size} />;
+function WeatherIconImage({ animated = false, iconName, label, size }: { animated?: boolean; iconName: string; label: string; size: number }) {
+  // The drop shadow is a filter; keep it off the static icons so the many small ones stay cheap to paint.
+  return (
+    <img
+      alt={label}
+      className={animated ? "drop-shadow-[0_8px_10px_rgba(15,23,42,0.14)]" : undefined}
+      height={size}
+      src={`${animated ? animatedMeteoconsBaseUrl : staticMeteoconsBaseUrl}/${iconName}.svg`}
+      style={{ height: size, width: size }}
+      width={size}
+    />
+  );
 }
 
 function WeatherModifierBadges({ modifiers }: { modifiers: WeatherModifier[] }) {

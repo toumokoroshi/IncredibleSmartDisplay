@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8" />
+<title>天気アイコン 静止化 比較プレビュー</title>
+<style>
+  :root {
+    --app-bg: #f6f8fb;
+    --panel-bg: #ffffff;
+    --item-bg: #f8fafc;
+    --line: rgba(15, 23, 42, 0.14);
+    --ink: #0f172a;
+    --muted: #64748b;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    padding: 2rem;
+    background: var(--app-bg);
+    color: var(--ink);
+    font-family: "Google Sans", "Noto Sans JP", "Segoe UI", sans-serif;
+  }
+  h1 { font-size: 1.5rem; margin: 0 0 0.5rem; }
+  h2 { font-size: 1.15rem; margin: 2rem 0 0.75rem; }
+  p, li { line-height: 1.7; }
+  .intro { max-width: 70rem; color: #334155; }
+  code { background: rgba(15, 23, 42, 0.06); padding: 0.1rem 0.35rem; border-radius: 0.3rem; }
+  table.measure { border-collapse: collapse; margin: 0.5rem 0 1rem; background: var(--panel-bg); }
+  table.measure th, table.measure td { border: 1px solid var(--line); padding: 0.4rem 0.8rem; text-align: right; }
+  table.measure th:first-child, table.measure td:first-child { text-align: left; }
+
+  table.icons { border-collapse: separate; border-spacing: 0; background: var(--panel-bg); border: 1px solid var(--line); border-radius: 1rem; overflow: hidden; }
+  table.icons th { padding: 0.6rem 0.9rem; font-size: 0.85rem; text-align: center; background: #eef2f7; }
+  table.icons td { padding: 0.35rem 0.9rem; text-align: center; border-top: 1px solid var(--line); }
+  table.icons td.name { text-align: left; font-size: 0.9rem; font-weight: 600; }
+  table.icons td.light { background: var(--item-bg); }
+  table.icons td.dark { background: #121b2e; }
+  table.icons th.dark { background: #1c2740; color: #e5eaf2; }
+
+  /* Hourly table mock: same column structure as HourlyColumn (large) in WeatherWidget.tsx */
+  .hourly-panel {
+    max-width: 1408px;
+    padding: 0.5rem;
+    background: var(--item-bg);
+    border: 1px solid var(--line);
+    border-radius: 0.5rem;
+  }
+  .hourly-scroll { overflow-x: auto; overflow-y: hidden; padding-bottom: 0.5rem; }
+  .hourly-scroll.after { overscroll-behavior-x: contain; touch-action: pan-x; }
+  .hourly-row { display: grid; grid-auto-flow: column; grid-auto-columns: 5.8rem; width: max-content; }
+  .col {
+    display: grid;
+    grid-template-rows: 2rem 3.55rem 1.9rem 1.9rem;
+    justify-items: center;
+    font-weight: 600;
+    color: #475569;
+  }
+  .col > div { display: grid; place-items: center; }
+  .col .time { width: 100%; border-bottom: 2px solid #cbd5e1; }
+  .col.now .time { border-color: #3b82f6; color: var(--ink); }
+  .col .rain { color: #0284c7; }
+  .before .col.past { opacity: 0.4; filter: grayscale(1); }
+  .before .col img { filter: drop-shadow(0 8px 10px rgba(15, 23, 42, 0.14)); }
+  .after .col.past { opacity: 0.4; }
+  .label { font-size: 0.9rem; font-weight: 700; color: var(--muted); margin: 0.5rem 0; }
+  .note { max-width: 70rem; padding: 0.75rem 1rem; background: #eef4ff; border-left: 4px solid #3b82f6; border-radius: 0.5rem; }
+</style>
+</head>
+<body>
+<h1>天気アイコン 静止化 比較プレビュー(Phase A: 時間別スクロールの修正)</h1>
+<div class="intro">
+  <p>
+    天気詳細の時間別スクロールには Meteocons の <code>&lt;img&gt;</code> が 51 個並んでいる。21 種中 20 種は SVG アニメーション付きで、どれも常に動いている。
+    そのためスクロール層が毎フレーム描き直され、フリックに追従できなくなっていた。
+    CPU 6 倍スロットリングで計測した rAF のフレーム間隔は次のとおり。
+  </p>
+  <table class="measure">
+    <thead><tr><th>条件</th><th>待機時 avg / p95 (ms)</th><th>スクロール時 avg / p95 (ms)</th></tr></thead>
+    <tbody>
+      <tr><td>現状</td><td>12.0 / 27.8</td><td>19.9 / 27.8</td></tr>
+      <tr><td>スクロール内のアイコンを非表示</td><td>5.7 / 5.8</td><td>9.3 / 16.6</td></tr>
+      <tr><td>さらに backdrop-filter を除去</td><td>5.7 / 5.7</td><td>7.7 / 11.2</td></tr>
+    </tbody>
+  </table>
+  <p>変更内容:</p>
+  <ul>
+    <li>元のアイコンから、雲に輪郭線を付けたアニメーション版(<code>public/icons/meteocons/animated/</code>)と、アニメーションを除いた静止版(<code>public/icons/meteocons/static/</code>)を生成する(<code>scripts/build-meteocons.mjs</code>)。</li>
+    <li>アニメーションを残すのは「現在」の大アイコン(ホームと詳細)だけ。日別・次の時間帯・時間別は静止版にする。</li>
+    <li>時間別テーブルのアイコンから <code>drop-shadow</code> を外し、過去の列は <code>grayscale</code> をやめて薄くするだけにする。</li>
+    <li>カード・ヘッダー・状態表示の <code>backdrop-filter: blur</code> を撤去する(背景が不透明なので見た目は変わらない)。</li>
+    <li>スクロール容器に <code>overscroll-behavior-x: contain</code> と <code>touch-action: pan-x</code> を付ける。</li>
+  </ul>
+</div>
+
+<h2>1. 全アイコンの比較(時間別テーブルと同じ 46px と、日別カードと同じ 96px)</h2>
+<div class="intro">
+  <p>
+    白い雲(<code>#F3F7FE</code>)と霧の線(<code>#E2E8F0</code>)は、カード内の背景(<code>#f8fafc</code>)とほぼ同じ色で輪郭もないため、背景に溶け込んでいた。
+    変更後は生成スクリプトで次の 2 点を加える。
+  </p>
+  <ul>
+    <li>白い雲と灰色の雲に細い輪郭線(<code>#8796AD</code>)を付ける。表示サイズに関係なく約 1.5px の太さで描くので(<code>vector-effect: non-scaling-stroke</code>)、256px の大アイコンでも線が太くなりすぎない。</li>
+    <li>霧の線を <code>#94A3B8</code> に濃くする。</li>
+    <li>日の出/日の入の地平線と「N/A」の文字(<code>#202939</code>、ほぼ黒)は、ダーク背景で見えなくなるので、ライトでもダークでも読める中間の灰色 <code>#64748B</code> にする。</li>
+    <li>静止版は四方の余白を削る(viewBox を <code>0 0 128 128</code> → <code>14 14 100 100</code>)。全アイコンの絵は 16〜112 の範囲に収まっているので欠けず、同じ表示サイズのまま絵が約 1.28 倍になる。「現在」の大アイコン(アニメーション版)は十分大きいので削らない。</li>
+  </ul>
+  <p>
+    静止版では、雨粒・雪の粒など「最初は透明で、アニメーションで現れる」要素をすべて表示した状態にしている。止めたときに粒が 1 つしか見えなくなるのを防ぐため。
+    アニメーション版(「現在」の大アイコン用)にも同じ輪郭線を付ける。右端の 2 列は Phase B で導入予定のダーク背景での見え方。
+  </p>
+</div>
+<table class="icons">
+  <thead><tr><th>アイコン</th><th>現行 46px</th><th>変更後 46px</th><th>現行 96px</th><th>変更後 96px</th><th class="dark">現行 46px(ダーク)</th><th class="dark">変更後 46px(ダーク)</th></tr></thead>
+  <tbody id="icon-rows"></tbody>
+</table>
+
+<h2>2. 時間別テーブル(上: 現行 / 下: 変更後)</h2>
+<p class="intro">
+  左端の 5 列が過去の時間帯(薄く表示)。現行は過去の列をグレースケールにしているが、変更後は薄くするだけなのでアイコンの色が少し残る。
+</p>
+<div class="label">現行(アニメーション + drop-shadow + 過去列 grayscale)</div>
+<div class="hourly-panel"><div class="hourly-scroll before"><div class="hourly-row" id="hourly-before"></div></div></div>
+<div class="label">変更後(静止版 + 雲の輪郭線 + 余白削り + filter なし + 過去列は opacity のみ)</div>
+<div class="hourly-panel"><div class="hourly-scroll after"><div class="hourly-row" id="hourly-after"></div></div></div>
+
+<h2>3. 自己レビュー</h2>
+<div class="note">
+  <ul>
+    <li>目的はスクロールの追従性。原因(常時アニメーションするアイコンと filter)を時間別テーブルから取り除いており、計測上の主因に直接効く。</li>
+    <li>静止版は 21 種すべて、形と色が元のアイコンと同じで、欠けている要素はない(雨・雪・みぞれは粒がすべて見える状態)。</li>
+    <li>余白を削った分、時間別テーブル・次の時間帯・日別カードのアイコンが同じ枠のまま大きく見える。枠の大きさは変えないので、レイアウトは崩れない。</li>
+    <li>白い雲は輪郭線で背景から分離され、46px でも形が読める。輪郭線は灰色の雲にも付けて、雲の描き方をそろえた。ダーク背景では白い雲がもともと目立つので、輪郭線があっても邪魔にならない。</li>
+    <li>日別カードと次の時間帯もアニメーションしなくなるが、動きは「現在」の大アイコンに残るので、画面全体が止まった印象にはならない。</li>
+    <li>過去列は grayscale をやめた分だけ少し色が残る。opacity 0.4 のままなので、現在以降との区別はつく。</li>
+  </ul>
+</div>
+
+<script>
+  const icons = [
+    "clear-day", "clear-night", "mostly-clear-day", "mostly-clear-night", "partly-cloudy-day", "partly-cloudy-night",
+    "overcast-day", "overcast-night", "fog-day", "fog-night", "drizzle", "rain", "extreme-rain", "sleet", "snow",
+    "extreme-snow", "thunderstorms-day-rain", "thunderstorms-night-rain", "sunrise", "sunset", "not-available",
+  ];
+  const base = "../public/icons/meteocons";
+
+  const img = (src, size) => `<img src="${src}" width="${size}" height="${size}" alt="">`;
+  document.getElementById("icon-rows").innerHTML = icons
+    .map((name) => `
+      <tr>
+        <td class="name">${name}</td>
+        <td class="light">${img(`${base}/${name}.svg`, 46)}</td>
+        <td class="light">${img(`${base}/static/${name}.svg`, 46)}</td>
+        <td class="light">${img(`${base}/${name}.svg`, 96)}</td>
+        <td class="light">${img(`${base}/static/${name}.svg`, 96)}</td>
+        <td class="dark">${img(`${base}/${name}.svg`, 46)}</td>
+        <td class="dark">${img(`${base}/static/${name}.svg`, 46)}</td>
+      </tr>`)
+    .join("");
+
+  const hours = [
+    ["5:42", "sunrise", "日の出", "0%"], ["6時", "clear-day", "16℃", "0%"], ["7時", "partly-cloudy-day", "16℃", "10%"],
+    ["8時", "overcast-day", "18℃", "20%"], ["9時", "drizzle", "20℃", "40%"], ["10時", "rain", "22℃", "60%"],
+    ["11時", "rain", "23℃", "70%"], ["12時", "thunderstorms-day-rain", "24℃", "80%"], ["13時", "extreme-rain", "24℃", "90%"],
+    ["14時", "rain", "25℃", "60%"], ["15時", "drizzle", "25℃", "40%"], ["16時", "partly-cloudy-day", "25℃", "20%"],
+    ["17時", "mostly-clear-day", "23℃", "10%"], ["17:12", "sunset", "日の入", "0%"], ["18時", "clear-night", "21℃", "0%"],
+    ["19時", "partly-cloudy-night", "20℃", "0%"], ["20時", "fog-night", "19℃", "0%"], ["21時", "snow", "18℃", "0%"],
+    ["22時", "sleet", "18℃", "0%"], ["23時", "extreme-snow", "17℃", "0%"],
+  ];
+  const nowIndex = 5;
+  const render = (prefix) => hours
+    .map(([time, icon, temp, rain], index) => `
+      <div class="col ${index < nowIndex ? "past" : ""} ${index === nowIndex ? "now" : ""}">
+        <div class="time">${time}</div>
+        <div><img src="${prefix}/${icon}.svg" width="46" height="46" alt=""></div>
+        <div>${temp}</div>
+        <div class="rain">${rain}</div>
+      </div>`)
+    .join("");
+  document.getElementById("hourly-before").innerHTML = render(base);
+  document.getElementById("hourly-after").innerHTML = render(`${base}/static`);
+</script>
+</body>
+</html>

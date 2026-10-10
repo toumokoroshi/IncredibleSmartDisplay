@@ -115,7 +115,6 @@ body {
   grid-area: header;
   overflow: hidden;
   color: #0f172a;
-  backdrop-filter: blur(18px);
 }
 
 .dashboard-header::before {
@@ -190,6 +189,8 @@ body {
 }
 
 .weather-hourly-scroll {
+  overscroll-behavior-x: contain;
+  touch-action: pan-x;
   scrollbar-color: rgba(100, 116, 139, 0.32) transparent;
   scrollbar-width: thin;
 }
@@ -243,7 +244,6 @@ body {
 .status-pill {
   position: relative;
   color: #0f172a;
-  backdrop-filter: blur(18px);
 }
 
 .status-value {
@@ -253,7 +253,6 @@ body {
 .widget-card {
   position: relative;
   color: #0f172a;
-  backdrop-filter: blur(18px);
 }
 
 .widget-card::before {
