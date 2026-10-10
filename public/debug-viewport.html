@@ -3,10 +3,12 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <!-- Android WebView only honors prefers-color-scheme when the page declares that it supports dark. -->
+    <meta name="color-scheme" content="light dark" />
     <title>Viewport Debug</title>
     <style>
       :root {
-        color-scheme: light;
+        color-scheme: light dark;
         font-family:
           system-ui,
           -apple-system,
@@ -46,7 +48,7 @@
 
       .summary {
         display: grid;
-        grid-template-columns: repeat(3, minmax(0, 1fr));
+        grid-template-columns: repeat(4, minmax(0, 1fr));
         gap: 12px;
         margin: 24px 0;
       }
@@ -213,6 +215,21 @@
           <span class="metric-label">Device pixel ratio</span>
           <span class="metric-value" id="devicePixelRatio">-</span>
         </div>
+        <div class="panel metric">
+          <span class="metric-label">Color scheme</span>
+          <span class="metric-value" id="colorScheme">-</span>
+        </div>
+      </section>
+
+      <section class="panel section">
+        <h2>Dark mode check</h2>
+        <p>
+          The dashboard follows the tablet's dark mode through prefers-color-scheme. Keep this page open, switch
+          Android dark mode on and off, and come back. If the Color scheme value changes (a change event is logged
+          below), the dashboard can follow it. If it stays "light", Fully Kiosk's WebView does not pass the setting on.
+          Fully applies a change of its own Dark Mode setting only after an app restart.
+        </p>
+        <p class="note" id="colorSchemeLog">No change event yet.</p>
       </section>
 
       <section class="panel section">
@@ -254,6 +271,10 @@
         return Number.isInteger(value) ? String(value) : value.toFixed(3);
       };
 
+      const darkSchemeQuery = window.matchMedia("(prefers-color-scheme: dark)");
+      const getColorScheme = () => (darkSchemeQuery.matches ? "dark" : "light");
+      const colorSchemeChanges = [];
+
       const getMetrics = () => {
         const doc = document.documentElement;
         const visualViewport = window.visualViewport;
@@ -278,6 +299,9 @@
           orientationType: window.screen.orientation ? window.screen.orientation.type : "unknown",
           orientationAngle: window.screen.orientation ? window.screen.orientation.angle : "unknown",
           pageZoomEstimate: window.outerWidth ? width / window.outerWidth : null,
+          prefersColorScheme: getColorScheme(),
+          matchesLight: window.matchMedia("(prefers-color-scheme: light)").matches,
+          matchesDark: darkSchemeQuery.matches,
           userAgent: navigator.userAgent,
         };
       };
@@ -294,6 +318,7 @@
         document.getElementById("cssViewport").textContent = `${metrics.innerWidth} x ${metrics.innerHeight}`;
         document.getElementById("aspectRatio").textContent = formatNumber(metrics.aspectRatio);
         document.getElementById("devicePixelRatio").textContent = formatNumber(metrics.devicePixelRatio);
+        document.getElementById("colorScheme").textContent = metrics.prefersColorScheme;
         document.getElementById("metricsTable").innerHTML = rows;
 
         const currentBox = document.getElementById("currentBox");
@@ -314,6 +339,11 @@
         }
       });
 
+      darkSchemeQuery.addEventListener("change", () => {
+        colorSchemeChanges.push(`${new Date().toLocaleTimeString()} -> ${getColorScheme()}`);
+        document.getElementById("colorSchemeLog").textContent = `Change events: ${colorSchemeChanges.join(", ")}`;
+        render();
+      });
       window.addEventListener("resize", render);
       window.visualViewport?.addEventListener("resize", render);
       window.screen.orientation?.addEventListener("change", render);
