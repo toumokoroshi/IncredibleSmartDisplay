@@ -850,3 +850,26 @@ Yahoo の利用条件:
 - `backdrop-filter` は撤去した。
 - `.weather-hourly-scroll` に `overscroll-behavior-x: contain` と `touch-action: pan-x` を付けた。
 - 比較プレビュー: `documents/weather-static-icon-preview.html`。
+
+## 23. Dark theme switched by sunrise and sunset (2026-10-10)
+
+### Finding
+
+タブレットのダークモードに表示を合わせたいという要望を受け、まず `prefers-color-scheme` で OS の設定に追従する案を検討した。`/debug-viewport.html` に `prefers-color-scheme` の値を表示して実機で確認したところ、Fully Kiosk の Dark Mode を Auto にしても Force Dark Mode ON にしても、ページはダークにならなかった。
+
+調べて分かったこと:
+
+- Android WebView は `prefers-color-scheme` を OS の設定ではなく、ブラウザアプリ自身のテーマ(`isLightTheme`)から決める。標準の設定では、ページが `<meta name="color-scheme" content="light dark">` でダーク対応を宣言しない限り、ダーク判定をページに伝えない([Android Developers: Darken web content in WebView](https://developer.android.com/guide/webapps/dark-theme))。
+- 宣言のないページには、代わりに WebView が色を自動反転することがある。反転中も `prefers-color-scheme: dark` は false のまま。
+- Fully の公式マニュアルには、Dark Mode の各選択肢がページにどう効くかは書かれていない。ページから OS のダーク状態を読む JavaScript API もない。
+- 他のコミュニティ(SharpTools、simon42)では、Fully の Dark Mode によるアイコン色の反転や、ライトに戻らない不具合が報告されている。
+
+最初の実機確認は、確認ページ側に meta の宣言がなかった(CSS で `color-scheme: light` を指定していた)ので、OS の設定が伝わらないことの決定的な証拠ではない。確認ページは宣言を追加済み。
+
+### Decision
+
+- ユーザー判断で、OS の設定ではなく、日の出と日の入で切り替える(日の入から日の出までダーク)。切り替えは時刻ちょうど(薄明の前後にずらさない)。
+- 日の出/日の入は `app.colorScheme` の緯度経度から、端末内で日の出方程式により計算する(誤差は 1〜2 分)。天気データの取得に失敗してもテーマは切り替わる。
+- `main.tsx` で最初の描画の前にテーマを決め、夜に読み込んだときにライトが一瞬表示されないようにする。以後は `useColorScheme` が 1 分ごとに `<html data-theme>` を更新する。React の再描画は起きない。
+- `index.html` に `<meta name="color-scheme" content="light dark">` を置き、WebView の自動反転を止める。Fully の Dark Mode は OFF を推奨する(README)。
+- 色は意味ベースのトークンにまとめ、ダークではトークンの値だけを上書きする(ImplementationPlan の UI 方針)。配色と、ついでに直したライト表示の変更点は `documents/theme-light-dark-comparison.html` でユーザー承認済み。

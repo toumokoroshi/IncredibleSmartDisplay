@@ -6,6 +6,7 @@ import { HeaderBar } from "../components/HeaderBar";
 import { UnknownWidget } from "../components/UnknownWidget";
 import { useDashboardContext } from "../contexts/DashboardContext";
 import { useAutoReload } from "../hooks/useAutoReload";
+import { useColorScheme } from "../hooks/useColorScheme";
 import { useMidnightRefresh } from "../hooks/useMidnightRefresh";
 import { useOnlineRefresh } from "../hooks/useOnlineRefresh";
 import { useWidgetData } from "../hooks/useWidgetData";
@@ -32,6 +33,7 @@ export function DashboardShell() {
   const highlightedType = resolveHighlightedType(displayMode);
   const visibleWidgets = highlightedType === null ? widgets : widgets.filter((widget) => widget.type === highlightedType);
   useAutoReload(dashboardConfig.app.autoReload);
+  useColorScheme(dashboardConfig.app.colorScheme);
   useOnlineRefresh(widgets, widgetStatuses);
   useMidnightRefresh(midnightRefreshWidgetIds);
 

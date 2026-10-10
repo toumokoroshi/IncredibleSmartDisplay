@@ -1,3 +1,4 @@
+import type { ColorSchemeSetting } from "../utils/colorScheme";
 import type { DisplayMode } from "./command";
 import type { WidgetConfig, WidgetStatus } from "./widget";
 
@@ -17,6 +18,7 @@ export type DashboardConfig = {
       enabled: boolean;
       intervalMinutes: number;
     };
+    colorScheme: ColorSchemeSetting;
   };
   widgets: WidgetConfig[];
 };

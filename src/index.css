@@ -71,7 +71,11 @@
   --neutral-soft: #e2e8f0;
   --neutral-bar: #94a3b8;
 
+  color-scheme: light;
   --header-bg: color-mix(in srgb, var(--surface) 78%, transparent);
+  --header-glow:
+    linear-gradient(90deg, rgba(66, 133, 244, 0.1), transparent 26%),
+    radial-gradient(circle at 92% 16%, rgba(251, 188, 5, 0.16), transparent 20%);
   --accent-border: rgba(66, 133, 244, 0.34);
   --panel-stroke: rgba(15, 23, 42, 0.16);
   --panel-shadow: 0 20px 48px rgba(15, 23, 42, 0.16);
@@ -135,6 +139,81 @@
   -moz-osx-font-smoothing: grayscale;
 }
 
+:root[data-theme="dark"] {
+  color-scheme: dark;
+
+  --app: #0b1120;
+  --surface: #121b2e;
+  --surface-sunken: #182238;
+  --surface-raised: #1f2a42;
+  --control: #243049;
+  --media: #0a0f1c;
+  --line: #2b3852;
+  --line-strong: #3b4a66;
+
+  --ink: #e5eaf2;
+  --ink-soft: #c3cddb;
+  --ink-muted: #9aa8bd;
+
+  --accent: #8ab4f8;
+  --accent-soft: #1e3358;
+  --accent-strong: #5b8def;
+
+  --temp-high: #fb923c;
+  --temp-low: #38bdf8;
+  --rain: #7dd3fc;
+
+  --ok: #6ee7b7;
+  --ok-soft: #0f3b30;
+  --ok-bar: #34d399;
+  --warn: #fcd34d;
+  --warn-soft: #3d3112;
+  --warn-bar: #f59e0b;
+  --alert: #fca5a5;
+  --alert-soft: #461d24;
+  --alert-bar: #f87171;
+  --neutral: #cbd5e1;
+  --neutral-soft: #2a3650;
+  --neutral-bar: #94a3b8;
+
+  /* The warm corner glow turns muddy on the dark header, so dark keeps only the blue edge. */
+  --header-glow: linear-gradient(90deg, rgba(138, 180, 248, 0.08), transparent 26%);
+  --accent-border: rgba(138, 180, 248, 0.42);
+  --panel-stroke: rgba(148, 163, 184, 0.24);
+  --panel-shadow: 0 20px 48px rgba(2, 6, 17, 0.6);
+  --item-shadow: 0 10px 20px rgba(2, 6, 17, 0.35);
+
+  --identity-weather-border: #6f9ff5;
+  --identity-weather-icon: #a5c5fa;
+  --identity-weather-icon-bg: rgba(138, 180, 248, 0.16);
+  --identity-weather-icon-border: rgba(138, 180, 248, 0.34);
+
+  --identity-calendar-border: #9488ea;
+  --identity-calendar-icon: #beb4f8;
+  --identity-calendar-icon-bg: rgba(167, 157, 240, 0.16);
+  --identity-calendar-icon-border: rgba(167, 157, 240, 0.34);
+
+  --identity-news-border: #3fb3a2;
+  --identity-news-icon: #7cdccd;
+  --identity-news-icon-bg: rgba(63, 179, 162, 0.15);
+  --identity-news-icon-border: rgba(63, 179, 162, 0.34);
+
+  --identity-traffic-border: #7d8ba1;
+  --identity-traffic-icon: #aeb9cc;
+  --identity-traffic-icon-bg: rgba(148, 163, 184, 0.14);
+  --identity-traffic-icon-border: rgba(148, 163, 184, 0.32);
+
+  --identity-stocks-border: #c77b93;
+  --identity-stocks-icon: #f0a8bd;
+  --identity-stocks-icon-bg: rgba(199, 123, 147, 0.16);
+  --identity-stocks-icon-border: rgba(199, 123, 147, 0.34);
+
+  --identity-petphoto-border: #ef8fb1;
+  --identity-petphoto-icon: #f6accb;
+  --identity-petphoto-icon-bg: rgba(236, 127, 163, 0.15);
+  --identity-petphoto-icon-border: rgba(236, 127, 163, 0.34);
+}
+
 * {
   box-sizing: border-box;
 }
@@ -183,9 +262,7 @@ body {
   inset: 0;
   pointer-events: none;
   content: "";
-  background:
-    linear-gradient(90deg, rgba(66, 133, 244, 0.1), transparent 26%),
-    radial-gradient(circle at 92% 16%, rgba(251, 188, 5, 0.16), transparent 20%);
+  background: var(--header-glow);
 }
 
 .dashboard-header > div {

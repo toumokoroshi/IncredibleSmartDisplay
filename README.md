@@ -222,6 +222,7 @@ npm.cmd run prepare-pet-photos
 - Periodic / Idle Auto Reload: OFF
 - Remote Admin: OFFから開始。必要になったら強いパスワードを設定して有効化する
 - Motion Detection: OFFから開始
+- Dark Mode: OFF(ダッシュボードは日の出/日の入で自分でテーマを切り替える。Fully の Dark Mode を有効にすると、ページの色が自動で反転されることがある)
 
 リロード方針(理由は `documents/ImplementationPlan_Addendum.md` §14):
 
@@ -236,6 +237,11 @@ Viewport 方針:
 - 採用する確認基準は `1524 x 1016` CSS px 前後とする
 - PCで確認する場合は Chrome DevTools の Responsive mode で `1524 x 1016` を指定する。DPR は完全一致しなくてよい
 - 実機 viewport の確認には `http://<サーバーPCのLAN IP>:8080/debug-viewport.html` を使う
+
+テーマ(ライト/ダーク):
+
+- `dashboard.config.ts` の `app.colorScheme` で決める。`{ mode: "sunTimes", latitude, longitude }` で日の入から日の出までダーク。`{ mode: "light" }` / `{ mode: "dark" }` で固定
+- 切り替えは 1 分ごとに確認するので、日の出/日の入の時刻から最大 1 分遅れる
 
 実機確認(GitHub Pages 配信時の記録。ローカルサーバー経由でのレイアウトは同じビルドなので変わらない):
 

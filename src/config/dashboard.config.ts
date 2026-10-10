@@ -8,6 +8,12 @@ export const dashboardConfig: DashboardConfig = {
       enabled: true,
       intervalMinutes: 360,
     },
+    // Dark between sunset and sunrise at this location.
+    colorScheme: {
+      mode: "sunTimes",
+      latitude: 35.6812,
+      longitude: 139.7671,
+    },
   },
   widgets: [
     {
