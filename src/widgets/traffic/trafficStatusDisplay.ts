@@ -23,15 +23,15 @@ export function getStatusLabel(line: TrafficLineData) {
 export function getStatusClass(line: TrafficLineData) {
   switch (line.status) {
     case "normal":
-      return "bg-emerald-100 text-emerald-700";
+      return "bg-ok-soft text-ok";
     case "delayed":
-      return "bg-amber-100 text-amber-700";
+      return "bg-warn-soft text-warn";
     case "suspended":
-      return "bg-red-100 text-red-700";
+      return "bg-alert-soft text-alert";
     case "partiallyDelayed":
-      return "bg-amber-100 text-amber-700";
+      return "bg-warn-soft text-warn";
     default:
-      return "bg-slate-200 text-slate-600";
+      return "bg-neutral-soft text-neutral";
   }
 }
 
@@ -43,7 +43,7 @@ export function getSummary(lines: TrafficLineData[]) {
     return {
       primaryLabel: `通常 ${normal}/${lines.length}`,
       secondaryLabel: `異常 ${affected}/${lines.length}`,
-      className: "text-emerald-700",
+      className: "text-ok",
     };
   }
   const hasSuspended = counts.suspended > 0;
@@ -51,7 +51,7 @@ export function getSummary(lines: TrafficLineData[]) {
   return {
     primaryLabel: `${hasSuspended ? "見合わせ" : hasUnknown ? "未確認" : "遅延"} ${affected}/${lines.length}`,
     secondaryLabel: `通常 ${normal}/${lines.length}`,
-    className: hasSuspended ? "text-red-700" : hasUnknown ? "text-slate-600" : "text-amber-700",
+    className: hasSuspended ? "text-alert" : hasUnknown ? "text-neutral" : "text-warn",
   };
 }
 
@@ -135,47 +135,47 @@ export function getActionSummary(counts: ReturnType<typeof getCounts>) {
 export function getSeverityClasses(severity: ReturnType<typeof getTrafficSeverity>) {
   if (severity === "suspended") {
     return {
-      action: "border-red-600/20 text-slate-950 before:w-[13px] before:bg-red-600",
-      headline: "text-red-700",
-      metric: "text-red-700",
+      action: "border-alert-bar/20 text-ink before:w-[13px] before:bg-alert-bar",
+      headline: "text-alert",
+      metric: "text-alert",
     };
   }
 
   if (severity === "delayed") {
     return {
-      action: "border-amber-600/20 text-slate-950 before:w-[9px] before:bg-amber-600",
-      headline: "text-amber-700",
-      metric: "text-amber-700",
+      action: "border-warn-bar/20 text-ink before:w-[9px] before:bg-warn-bar",
+      headline: "text-warn",
+      metric: "text-warn",
     };
   }
 
   if (severity === "unknown") {
     return {
-      action: "border-slate-400/30 text-slate-950 before:w-[9px] before:bg-slate-400",
-      headline: "text-slate-600",
-      metric: "text-slate-600",
+      action: "border-neutral-bar/30 text-ink before:w-[9px] before:bg-neutral-bar",
+      headline: "text-neutral",
+      metric: "text-neutral",
     };
   }
 
   return {
-    action: "border-emerald-700/20 text-slate-950 before:w-[5px] before:bg-emerald-700",
-    headline: "text-emerald-700",
-    metric: "text-emerald-700",
+    action: "border-ok-bar/20 text-ink before:w-[5px] before:bg-ok-bar",
+    headline: "text-ok",
+    metric: "text-ok",
   };
 }
 
 export function getLineTextClass(line: TrafficLineData) {
   if (line.status === "normal") {
-    return "text-emerald-700";
+    return "text-ok";
   }
 
   if (line.status === "suspended") {
-    return "text-red-700";
+    return "text-alert";
   }
 
   if (line.status === "unknown") {
-    return "text-slate-600";
+    return "text-neutral";
   }
 
-  return "text-amber-700";
+  return "text-warn";
 }

@@ -1,11 +1,77 @@
 @import "tailwindcss";
 
+/* Semantic color tokens. Components use them through the utilities below (text-ink, bg-surface-sunken, ...)
+   instead of Tailwind palette classes, so the dark theme only has to redefine these values. */
+@theme inline {
+  --color-app: var(--app);
+  --color-surface: var(--surface);
+  --color-surface-sunken: var(--surface-sunken);
+  --color-surface-raised: var(--surface-raised);
+  --color-control: var(--control);
+  --color-media: var(--media);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-ink: var(--ink);
+  --color-ink-soft: var(--ink-soft);
+  --color-ink-muted: var(--ink-muted);
+  --color-accent: var(--accent);
+  --color-accent-soft: var(--accent-soft);
+  --color-accent-strong: var(--accent-strong);
+  --color-temp-high: var(--temp-high);
+  --color-temp-low: var(--temp-low);
+  --color-rain: var(--rain);
+  --color-ok: var(--ok);
+  --color-ok-soft: var(--ok-soft);
+  --color-ok-bar: var(--ok-bar);
+  --color-warn: var(--warn);
+  --color-warn-soft: var(--warn-soft);
+  --color-warn-bar: var(--warn-bar);
+  --color-alert: var(--alert);
+  --color-alert-soft: var(--alert-soft);
+  --color-alert-bar: var(--alert-bar);
+  --color-neutral: var(--neutral);
+  --color-neutral-soft: var(--neutral-soft);
+  --color-neutral-bar: var(--neutral-bar);
+  --color-news: var(--identity-news-icon);
+  --color-news-soft: var(--identity-news-icon-bg);
+}
+
 :root {
-  --app-bg: #f6f8fb;
-  --header-bg: rgba(255, 255, 255, 0.78);
-  --panel-bg: #ffffff;
-  --control-bg: #f1f5f9;
-  --accent-bg: #e8f0fe;
+  --app: #f6f8fb;
+  --surface: #ffffff;
+  --surface-sunken: #f8fafc;
+  --surface-raised: #ffffff;
+  --control: #f1f5f9;
+  --media: #e2e8f0;
+  --line: #e2e8f0;
+  --line-strong: #cbd5e1;
+
+  --ink: #0f172a;
+  --ink-soft: #475569;
+  --ink-muted: #5f6e84;
+
+  --accent: #2563eb;
+  --accent-soft: #e8f0fe;
+  --accent-strong: #3b82f6;
+
+  --temp-high: #ea580c;
+  --temp-low: #0284c7;
+  --rain: #0369a1;
+
+  --ok: #047857;
+  --ok-soft: #d1fae5;
+  --ok-bar: #047857;
+  --warn: #b45309;
+  --warn-soft: #fef3c7;
+  --warn-bar: #d97706;
+  --alert: #b91c1c;
+  --alert-soft: #fee2e2;
+  --alert-bar: #dc2626;
+  --neutral: #475569;
+  --neutral-soft: #e2e8f0;
+  --neutral-bar: #94a3b8;
+
+  --header-bg: color-mix(in srgb, var(--surface) 78%, transparent);
   --accent-border: rgba(66, 133, 244, 0.34);
   --panel-stroke: rgba(15, 23, 42, 0.16);
   --panel-shadow: 0 20px 48px rgba(15, 23, 42, 0.16);
@@ -15,19 +81,14 @@
   --clock-size: 60px;
   --clock-weight: 430;
   --widget-title-size: 1rem;
-  --widget-title-color: #334155;
+  --widget-title-color: var(--ink-soft);
   --body-letter-spacing: -0.01em;
   --heading-icon-size: 2.25rem;
-  --heading-icon-color: #ffffff;
+  --heading-icon-color: var(--surface);
   --heading-icon-bg: #4285f4;
   --heading-icon-border: rgba(66, 133, 244, 0.22);
   --heading-icon-radius: 999px;
   --heading-icon-shadow: 0 10px 22px rgba(66, 133, 244, 0.16);
-  --weather-icon-color: #ffffff;
-  --weather-icon-bg: #4285f4;
-  --weather-icon-shadow: 0 18px 38px rgba(66, 133, 244, 0.2);
-  --item-bg: #f8fafc;
-  --item-stroke: rgba(15, 23, 42, 0.14);
   --item-shadow: 0 10px 20px rgba(15, 23, 42, 0.08);
 
   /* Widget identity colors: which card this is. Kept out of the red/amber/emerald
@@ -63,8 +124,8 @@
   --identity-petphoto-icon-bg: #fce7f3;
   --identity-petphoto-icon-border: #f9d0e3;
 
-  color: #0f172a;
-  background: var(--app-bg);
+  color: var(--ink);
+  background: var(--app);
   font-family: "Google Sans", "Product Sans", "Noto Sans JP", "Noto Sans", "Roboto", "Aptos", "Segoe UI Variable", "Yu Gothic UI", sans-serif;
   font-weight: 400;
   font-synthesis: none;
@@ -114,7 +175,7 @@ body {
   position: relative;
   grid-area: header;
   overflow: hidden;
-  color: #0f172a;
+  color: var(--ink);
 }
 
 .dashboard-header::before {
@@ -191,7 +252,7 @@ body {
 .weather-hourly-scroll {
   overscroll-behavior-x: contain;
   touch-action: pan-x;
-  scrollbar-color: rgba(100, 116, 139, 0.32) transparent;
+  scrollbar-color: color-mix(in srgb, var(--ink-muted) 32%, transparent) transparent;
   scrollbar-width: thin;
 }
 
@@ -204,12 +265,12 @@ body {
 }
 
 .weather-hourly-scroll::-webkit-scrollbar-thumb {
-  background: rgba(100, 116, 139, 0.24);
+  background: color-mix(in srgb, var(--ink-muted) 24%, transparent);
   border-radius: 999px;
 }
 
 .weather-hourly-scroll:hover::-webkit-scrollbar-thumb {
-  background: rgba(100, 116, 139, 0.38);
+  background: color-mix(in srgb, var(--ink-muted) 38%, transparent);
 }
 
 .app-title,
@@ -230,12 +291,12 @@ body {
 
 .app-title::after {
   margin-left: 0.55rem;
-  color: #64748b;
+  color: var(--ink-muted);
   content: "display";
 }
 
 .app-clock {
-  color: #0f172a;
+  color: var(--ink);
   font-size: var(--clock-size);
   font-weight: var(--clock-weight);
   letter-spacing: -0.04em;
@@ -243,16 +304,11 @@ body {
 
 .status-pill {
   position: relative;
-  color: #0f172a;
-}
-
-.status-value {
-  color: #0f172a;
 }
 
 .widget-card {
   position: relative;
-  color: #0f172a;
+  color: var(--ink);
 }
 
 .widget-card::before {
@@ -265,40 +321,6 @@ body {
 
 .widget-card > * {
   position: relative;
-}
-
-.widget-card p,
-.widget-card li {
-  color: #0f172a;
-}
-
-.widget-card :is(.text-white, .text-slate-100, .text-slate-200, .text-slate-300) {
-  color: #0f172a;
-}
-
-.widget-card :is(.text-slate-400, .text-slate-500) {
-  color: #64748b;
-}
-
-.widget-card :is(.bg-white\/5, .bg-white\/\[0\.03\], .bg-white\/\[0\.04\]) {
-  background-color: #f8fafc;
-}
-
-.widget-card :is(.border-white\/10) {
-  border-color: rgba(15, 23, 42, 0.08);
-}
-
-.widget-card .text-cyan-100,
-.widget-card .text-cyan-200 {
-  color: #2563eb;
-}
-
-.widget-card :is(.bg-cyan-300\/10, .bg-cyan-300\/70) {
-  background-color: #e8f0fe;
-}
-
-.widget-card :is(.border-cyan-300\/20) {
-  border-color: #d2e3fc;
 }
 
 .widget-heading-icon {
@@ -327,14 +349,10 @@ body {
   -webkit-mask-size: contain;
 }
 
-.weather-hero-icon {
-  color: var(--weather-icon-color);
-}
-
 .widget-list-item,
 .weather-metric {
-  background: var(--item-bg);
-  border-color: var(--item-stroke);
+  background: var(--surface-sunken);
+  border-color: var(--line);
   box-shadow: var(--item-shadow);
 }
 
@@ -405,22 +423,22 @@ body {
 .widget-calendar .calendar-detail-next {
   background: var(--identity-calendar-icon-bg);
   border-color: var(--identity-calendar-border);
-  box-shadow: 0 12px 26px rgba(15, 23, 42, 0.08);
+  box-shadow: var(--item-shadow);
 }
 
 .widget-calendar .calendar-detail-summary {
-  background: #f1f5f9;
+  background: var(--control);
   box-shadow: none;
 }
 
 .widget-traffic .traffic-detail-impact {
   background: var(--identity-traffic-icon-bg);
   border-color: var(--identity-traffic-border);
-  box-shadow: 0 12px 26px rgba(15, 23, 42, 0.08);
+  box-shadow: var(--item-shadow);
 }
 
 .widget-traffic .traffic-detail-summary {
-  background: #f1f5f9;
+  background: var(--control);
   box-shadow: none;
 }
 

@@ -40,7 +40,7 @@ export function DashboardShell() {
   };
 
   return (
-    <main className="min-h-screen overflow-hidden bg-[var(--app-bg)] p-4 text-slate-100">
+    <main className="min-h-screen overflow-hidden bg-app p-4 text-ink">
       <section className="dashboard-grid mx-auto grid h-[calc(100vh-2rem)] max-w-[1600px] gap-3">
         <HeaderBar
           isDetailMode={displayMode !== "home"}

@@ -38,17 +38,17 @@ export function PetPhotoWidget({ config, data, error, isEmpty, isHighlighted, st
 function PetPhotoQuickLook({ src, totalPhotos }: { src: string; totalPhotos: number }) {
   return (
     <div className="grid min-h-0 flex-1 grid-rows-[minmax(0,1fr)_auto] gap-3">
-      <div className="min-h-0 overflow-hidden rounded-2xl bg-slate-200">
+      <div className="min-h-0 overflow-hidden rounded-2xl bg-media">
         <img className="h-full w-full object-contain" src={src} alt="" />
       </div>
-      <p className="text-base font-semibold text-slate-500">{totalPhotos}枚</p>
+      <p className="text-base font-semibold text-ink-muted">{totalPhotos}枚</p>
     </div>
   );
 }
 
 function PetPhotoDetail({ src }: { src: string }) {
   return (
-    <div className="widget-detail-root widget-detail-primary petPhoto-detail-root petPhoto-detail-media h-full w-full overflow-hidden rounded-[var(--radius-card)] bg-slate-200">
+    <div className="widget-detail-root widget-detail-primary petPhoto-detail-root petPhoto-detail-media h-full w-full overflow-hidden rounded-[var(--radius-card)] bg-media">
       <img className="h-full w-full object-contain" src={src} alt="" />
     </div>
   );

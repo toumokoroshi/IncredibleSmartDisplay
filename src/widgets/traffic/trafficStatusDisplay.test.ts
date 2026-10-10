@@ -81,7 +81,7 @@ describe("getSummary", () => {
   it("reports zero affected as 通常 with no impact label", () => {
     const summary = getSummary([line({ id: "a", status: "normal" })]);
     expect(summary.primaryLabel).toBe("通常 1/1");
-    expect(summary.className).toBe("text-emerald-700");
+    expect(summary.className).toBe("text-ok");
   });
 });
 
@@ -125,18 +125,18 @@ describe("getStatusLabel / getDetailStatusLabel", () => {
 
 describe("getStatusClass / getLineTextClass", () => {
   it("styles suspended lines distinctly from unknown lines", () => {
-    expect(getStatusClass(line({ status: "suspended" }))).toContain("red");
-    expect(getStatusClass(line({ status: "unknown" }))).toContain("slate");
-    expect(getLineTextClass(line({ status: "suspended" }))).toContain("red");
-    expect(getLineTextClass(line({ status: "unknown" }))).toContain("slate");
+    expect(getStatusClass(line({ status: "suspended" }))).toContain("alert");
+    expect(getStatusClass(line({ status: "unknown" }))).toContain("neutral");
+    expect(getLineTextClass(line({ status: "suspended" }))).toContain("alert");
+    expect(getLineTextClass(line({ status: "unknown" }))).toContain("neutral");
   });
 });
 
 describe("getSeverityClasses", () => {
   it("returns a distinct class set per severity", () => {
-    expect(getSeverityClasses("suspended").headline).toContain("red");
-    expect(getSeverityClasses("delayed").headline).toContain("amber");
-    expect(getSeverityClasses("unknown").headline).toContain("slate");
-    expect(getSeverityClasses("normal").headline).toContain("emerald");
+    expect(getSeverityClasses("suspended").headline).toContain("alert");
+    expect(getSeverityClasses("delayed").headline).toContain("warn");
+    expect(getSeverityClasses("unknown").headline).toContain("neutral");
+    expect(getSeverityClasses("normal").headline).toContain("ok");
   });
 });

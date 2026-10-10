@@ -9,7 +9,7 @@ import type { WidgetError, WidgetStatus } from "../types/widget";
 
 const defaultHeaderRowClassName = "shrink-0 flex items-start justify-between gap-3";
 const defaultHeadingClassName = "widget-heading flex items-center gap-3";
-const defaultTitleClassName = "text-lg uppercase tracking-[0.2em] text-slate-400";
+const defaultTitleClassName = "text-lg uppercase tracking-[0.2em] text-ink-muted";
 
 export function WidgetFrame({
   cardClassName = "",

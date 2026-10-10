@@ -25,14 +25,14 @@ export function HeaderBar({
     <header className="dashboard-header col-span-2 rounded-[var(--radius-card)] border border-[color:var(--panel-stroke)] bg-[var(--header-bg)] px-6 py-3 shadow-[var(--panel-shadow)]">
       <div className="flex items-start justify-between gap-4">
         <div>
-          <p className="app-clock text-[48px] font-semibold leading-none text-white">{formatTimeLabel(now)}</p>
-          <p className="mt-2 text-sm font-semibold tracking-[0.04em] text-slate-500">{formatHeaderDateLabel(now)} · {locationName ?? "Tokyo"}</p>
+          <p className="app-clock text-[48px] font-semibold leading-none text-ink">{formatTimeLabel(now)}</p>
+          <p className="mt-2 text-sm font-semibold tracking-[0.04em] text-ink-muted">{formatHeaderDateLabel(now)} · {locationName ?? "Tokyo"}</p>
         </div>
-        <div className="status-grid flex flex-wrap items-start justify-end gap-2 text-right text-sm text-slate-300">
+        <div className="status-grid flex flex-wrap items-start justify-end gap-2 text-right text-sm text-ink">
           {isDetailMode ? (
             <button
               type="button"
-              className="home-command min-h-11 rounded-[calc(var(--radius-card)-10px)] border border-[color:var(--panel-stroke)] bg-[var(--control-bg)] px-4 py-2 text-sm font-semibold text-slate-900"
+              className="home-command min-h-11 rounded-[calc(var(--radius-card)-10px)] border border-[color:var(--panel-stroke)] bg-control px-4 py-2 text-sm font-semibold text-ink"
               onClick={onHomeClick}
               aria-label="ホーム"
             >
@@ -41,7 +41,7 @@ export function HeaderBar({
           ) : null}
           <button
             type="button"
-            className="home-command min-h-11 rounded-[calc(var(--radius-card)-10px)] border border-[color:var(--panel-stroke)] bg-[var(--control-bg)] px-4 py-2 text-sm font-semibold text-slate-900"
+            className="home-command min-h-11 rounded-[calc(var(--radius-card)-10px)] border border-[color:var(--panel-stroke)] bg-control px-4 py-2 text-sm font-semibold text-ink"
             onClick={onRefreshClick}
             aria-label="更新"
           >
@@ -59,10 +59,10 @@ export function HeaderBar({
 }
 
 function QuietStatusPill({ children, tone = "default" }: { children: ReactNode; tone?: "default" | "ok" | "warn" }) {
-  const toneClass = tone === "ok" ? "text-emerald-700" : tone === "warn" ? "text-amber-700" : "text-slate-600";
+  const toneClass = tone === "ok" ? "text-ok" : tone === "warn" ? "text-warn" : "text-ink-soft";
 
   return (
-    <div className={`status-pill inline-flex min-h-9 items-center rounded-full border border-[color:var(--panel-stroke)] bg-[rgba(241,245,249,0.62)] px-3 py-1 text-base font-semibold ${toneClass}`}>
+    <div className={`status-pill inline-flex min-h-9 items-center rounded-full border border-[color:var(--panel-stroke)] bg-control/60 px-3 py-1 text-base font-semibold ${toneClass}`}>
       {children}
     </div>
   );

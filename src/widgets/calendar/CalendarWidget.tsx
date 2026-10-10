@@ -33,7 +33,7 @@ export function CalendarWidget({ config, data, error, isEmpty, isHighlighted, st
 
   return (
     <WidgetFrame
-      cardClassName={`flex flex-col ${isHighlighted ? "ring-2 ring-cyan-400/60" : ""}`}
+      cardClassName={`flex flex-col ${isHighlighted ? "ring-2 ring-accent-strong/60" : ""}`}
       error={error}
       hasData={data !== undefined}
       headerRowClassName="flex items-start justify-between gap-3"
@@ -42,7 +42,7 @@ export function CalendarWidget({ config, data, error, isEmpty, isHighlighted, st
       isEmpty={isEmpty}
       status={status}
       title={config.title}
-      titleClassName="truncate text-lg uppercase tracking-[0.2em] text-slate-400"
+      titleClassName="truncate text-lg uppercase tracking-[0.2em] text-ink-muted"
     >
       {data ? (isHighlighted ? <CalendarDetail data={data} now={now} viewMode={viewMode} onViewModeChange={setViewMode} /> : <CalendarQuickLook data={data} now={now} />) : null}
     </WidgetFrame>
@@ -63,18 +63,18 @@ function CalendarQuickLook({ data, now }: { data: CalendarData; now: Date }) {
 
   return (
     <div className="mt-4 grid min-h-0 flex-1 grid-rows-[minmax(0,1fr)_auto] gap-3">
-      <section className="grid min-h-0 content-center overflow-hidden rounded-lg border border-[color:var(--item-stroke)] bg-[var(--item-bg)] px-4 py-4">
-        <p className="text-sm font-bold uppercase tracking-[0.16em] text-slate-500">次の予定</p>
-        <p className="mt-2 text-[42px] font-bold leading-none text-blue-600">{formatEventTime(nextEvent)}</p>
-        <p className="mt-3 line-clamp-2 text-[25px] font-semibold leading-tight text-slate-950">{nextEvent.title}</p>
-        <p className="mt-2 truncate text-base font-semibold text-slate-500">{`${formatRelativeStart(nextEvent, now)}${nextEvent.calendarName ? ` ・ ${nextEvent.calendarName}` : ""}`}</p>
+      <section className="grid min-h-0 content-center overflow-hidden rounded-lg border border-line bg-surface-sunken px-4 py-4">
+        <p className="text-sm font-bold uppercase tracking-[0.16em] text-ink-muted">次の予定</p>
+        <p className="mt-2 text-[42px] font-bold leading-none text-accent">{formatEventTime(nextEvent)}</p>
+        <p className="mt-3 line-clamp-2 text-[25px] font-semibold leading-tight text-ink">{nextEvent.title}</p>
+        <p className="mt-2 truncate text-base font-semibold text-ink-muted">{`${formatRelativeStart(nextEvent, now)}${nextEvent.calendarName ? ` ・ ${nextEvent.calendarName}` : ""}`}</p>
       </section>
       {upcoming.length > 0 ? (
         <div className="grid grid-cols-2 gap-2">
           {upcoming.map((item) => (
-            <section key={item.id} className="min-w-0 rounded-lg bg-slate-100 px-3 py-2">
-              <time className="text-sm font-bold text-cyan-700">{formatEventTime(item)}</time>
-              <p className="mt-1 truncate text-base font-semibold text-slate-700">{item.title}</p>
+            <section key={item.id} className="min-w-0 rounded-lg bg-control px-3 py-2">
+              <time className="text-sm font-bold text-accent">{formatEventTime(item)}</time>
+              <p className="mt-1 truncate text-base font-semibold text-ink-soft">{item.title}</p>
             </section>
           ))}
         </div>
@@ -92,29 +92,29 @@ function LocalDateQuickLook({ now }: { now: Date }) {
 
   return (
     <div className="mt-4 grid min-h-0 flex-1 grid-rows-[auto_auto_minmax(0,1fr)] gap-3">
-      <section className="grid content-start overflow-hidden rounded-lg border border-[color:var(--item-stroke)] bg-[var(--item-bg)] px-4 py-4">
-        <p className="text-sm font-bold uppercase tracking-[0.16em] text-slate-500">今日</p>
-        <p className="mt-2 text-[36px] font-bold leading-none text-blue-600">{formatShortDate(now)}</p>
-        <p className="mt-2 truncate text-[22px] font-semibold leading-tight text-slate-950">{formatLongDayName(now)}</p>
-        <p className="mt-2 truncate text-base font-semibold text-slate-500">{`明日: ${formatShortDate(tomorrow)}(${formatDayName(tomorrow)})`}</p>
+      <section className="grid content-start overflow-hidden rounded-lg border border-line bg-surface-sunken px-4 py-4">
+        <p className="text-sm font-bold uppercase tracking-[0.16em] text-ink-muted">今日</p>
+        <p className="mt-2 text-[36px] font-bold leading-none text-accent">{formatShortDate(now)}</p>
+        <p className="mt-2 truncate text-[22px] font-semibold leading-tight text-ink">{formatLongDayName(now)}</p>
+        <p className="mt-2 truncate text-base font-semibold text-ink-muted">{`明日: ${formatShortDate(tomorrow)}(${formatDayName(tomorrow)})`}</p>
       </section>
       <div className="grid grid-cols-7 gap-1.5">
         {weekDays.map((day) => (
-          <section key={day.toISOString()} className={isSameDay(day, now) ? "min-w-0 rounded-lg bg-blue-100 px-2 py-2 text-center" : "min-w-0 rounded-lg bg-slate-100 px-2 py-2 text-center"}>
-            <p className="truncate text-xs font-bold uppercase tracking-[0.08em] text-slate-500">{formatDayName(day)}</p>
-            <p className="mt-1 text-lg font-bold leading-none text-slate-900">{formatDayNumber(day)}</p>
+          <section key={day.toISOString()} className={isSameDay(day, now) ? "min-w-0 rounded-lg bg-accent-soft px-2 py-2 text-center" : "min-w-0 rounded-lg bg-control px-2 py-2 text-center"}>
+            <p className="truncate text-xs font-bold uppercase tracking-[0.08em] text-ink-muted">{formatDayName(day)}</p>
+            <p className="mt-1 text-lg font-bold leading-none text-ink">{formatDayNumber(day)}</p>
           </section>
         ))}
       </div>
-      <section className="calendar-quicklook-month grid min-h-0 content-center gap-2 overflow-hidden rounded-lg border border-[color:var(--item-stroke)] bg-[var(--item-bg)] p-3">
+      <section className="calendar-quicklook-month grid min-h-0 content-center gap-2 overflow-hidden rounded-lg border border-line bg-surface-sunken p-3">
         <div className="flex items-center justify-between gap-3">
-          <p className="truncate text-xs font-bold uppercase tracking-[0.14em] text-slate-500">{formatMonthTitle(now)}</p>
-          <p className="shrink-0 text-xs font-bold text-slate-500">{`${dayOfMonth}日目 / ${daysInMonth}日`}</p>
+          <p className="truncate text-xs font-bold uppercase tracking-[0.14em] text-ink-muted">{formatMonthTitle(now)}</p>
+          <p className="shrink-0 text-xs font-bold text-ink-muted">{`${dayOfMonth}日目 / ${daysInMonth}日`}</p>
         </div>
-        <div className="h-2.5 w-full overflow-hidden rounded-full bg-slate-200">
-          <div className="h-full rounded-full bg-blue-600" style={{ width: `${(dayOfMonth / daysInMonth) * 100}%` }} />
+        <div className="h-2.5 w-full overflow-hidden rounded-full bg-line">
+          <div className="h-full rounded-full bg-accent" style={{ width: `${(dayOfMonth / daysInMonth) * 100}%` }} />
         </div>
-        <p className="truncate text-sm font-semibold text-slate-500">{daysLeft > 0 ? `今月はあと${daysLeft}日` : "今月最終日"}</p>
+        <p className="truncate text-sm font-semibold text-ink-muted">{daysLeft > 0 ? `今月はあと${daysLeft}日` : "今月最終日"}</p>
       </section>
     </div>
   );
@@ -140,20 +140,20 @@ function CalendarDetail({
     <div className="widget-detail-root calendar-detail-root mt-3 grid min-h-0 flex-1 grid-rows-[52px_minmax(0,1fr)] gap-3">
       <div className="flex items-center justify-between gap-4">
         <div className="min-w-0">
-          <p className="text-sm font-bold uppercase tracking-[0.16em] text-slate-500">今日と今週</p>
-          <p className="mt-1 truncate text-base font-semibold text-slate-500">{formatMonthTitle(now)}</p>
+          <p className="text-sm font-bold uppercase tracking-[0.16em] text-ink-muted">今日と今週</p>
+          <p className="mt-1 truncate text-base font-semibold text-ink-muted">{formatMonthTitle(now)}</p>
         </div>
-        <div className="inline-flex min-h-11 rounded-full border border-[color:var(--panel-stroke)] bg-[var(--control-bg)] p-1" aria-label="カレンダー表示切替">
+        <div className="inline-flex min-h-11 rounded-full border border-[color:var(--panel-stroke)] bg-control p-1" aria-label="カレンダー表示切替">
           <button
             type="button"
-            className={viewMode === "week" ? "rounded-full bg-white px-4 text-sm font-bold text-blue-700 shadow-sm" : "rounded-full px-4 text-sm font-bold text-slate-500"}
+            className={viewMode === "week" ? "rounded-full bg-surface-raised px-4 text-sm font-bold text-accent shadow-sm" : "rounded-full px-4 text-sm font-bold text-ink-muted"}
             onClick={() => onViewModeChange("week")}
           >
             週
           </button>
           <button
             type="button"
-            className={viewMode === "month" ? "rounded-full bg-white px-4 text-sm font-bold text-blue-700 shadow-sm" : "rounded-full px-4 text-sm font-bold text-slate-500"}
+            className={viewMode === "month" ? "rounded-full bg-surface-raised px-4 text-sm font-bold text-accent shadow-sm" : "rounded-full px-4 text-sm font-bold text-ink-muted"}
             onClick={() => onViewModeChange("month")}
           >
             月
@@ -181,26 +181,26 @@ function CalendarWeekView({
   return (
     <div className="grid min-h-0 grid-rows-[150px_minmax(0,1fr)] gap-3">
       <div className="grid min-h-0 grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)] gap-3">
-        <section className="widget-detail-primary calendar-detail-next grid min-h-0 content-center overflow-hidden rounded-lg border border-[color:var(--item-stroke)] bg-[var(--item-bg)] p-4">
+        <section className="widget-detail-primary calendar-detail-next grid min-h-0 content-center overflow-hidden rounded-lg border border-line bg-surface-sunken p-4">
           {nextEvent ? (
             <div className="grid grid-cols-[132px_minmax(0,1fr)] items-center gap-4">
-              <div className="grid min-h-[118px] place-items-center rounded-lg bg-blue-100 text-center text-blue-700">
+              <div className="grid min-h-[118px] place-items-center rounded-lg bg-accent-soft text-center text-accent">
                 <div>
                   <strong className="block text-[34px] leading-none">{formatEventTime(nextEvent)}</strong>
                   <span className="mt-2 block text-sm font-bold">{formatRelativeStart(nextEvent, now)}</span>
                 </div>
               </div>
               <div className="min-w-0">
-                <p className="text-xs font-bold uppercase tracking-[0.16em] text-slate-500">次の予定</p>
-                <h3 className="mt-2 truncate text-[30px] font-bold leading-tight text-slate-950">{nextEvent.title}</h3>
-                <p className="mt-2 truncate text-base font-semibold text-slate-500">{nextEvent.calendarName ?? "カレンダー"}</p>
+                <p className="text-xs font-bold uppercase tracking-[0.16em] text-ink-muted">次の予定</p>
+                <h3 className="mt-2 truncate text-[30px] font-bold leading-tight text-ink">{nextEvent.title}</h3>
+                <p className="mt-2 truncate text-base font-semibold text-ink-muted">{nextEvent.calendarName ?? "カレンダー"}</p>
               </div>
             </div>
           ) : (
             <TodayDatePanel now={now} />
           )}
         </section>
-        <section className="widget-detail-secondary calendar-detail-summary grid min-h-0 grid-cols-3 gap-2 rounded-lg border border-[color:var(--item-stroke)] bg-[var(--item-bg)] p-3">
+        <section className="widget-detail-secondary calendar-detail-summary grid min-h-0 grid-cols-3 gap-2 rounded-lg border border-line bg-surface-sunken p-3">
           <Metric label="今日" value={String(todayEvents.length)} note="件の予定" />
           <Metric label="次の予定まで" value={nextEvent ? formatEventTime(nextEvent) : "--"} note="次の確定予定" />
           <Metric label="今週" value={String(data.items.length)} note="表示中の件数" />
@@ -220,16 +220,16 @@ function TodayDatePanel({ now }: { now: Date }) {
 
   return (
     <div className="grid grid-cols-[132px_minmax(0,1fr)] items-center gap-4">
-      <div className="grid min-h-[118px] place-items-center rounded-lg bg-blue-100 text-center text-blue-700">
+      <div className="grid min-h-[118px] place-items-center rounded-lg bg-accent-soft text-center text-accent">
         <div>
           <strong className="block text-[34px] leading-none">{formatDayNumber(now)}</strong>
           <span className="mt-2 block text-sm font-bold">{formatDayName(now)}</span>
         </div>
       </div>
       <div className="min-w-0">
-        <p className="text-xs font-bold uppercase tracking-[0.16em] text-slate-500">今日</p>
-        <h3 className="mt-2 truncate text-[30px] font-bold leading-tight text-slate-950">{formatShortDate(now)}</h3>
-        <p className="mt-2 truncate text-base font-semibold text-slate-500">{`明日: ${formatShortDate(tomorrow)}(${formatDayName(tomorrow)})`}</p>
+        <p className="text-xs font-bold uppercase tracking-[0.16em] text-ink-muted">今日</p>
+        <h3 className="mt-2 truncate text-[30px] font-bold leading-tight text-ink">{formatShortDate(now)}</h3>
+        <p className="mt-2 truncate text-base font-semibold text-ink-muted">{`明日: ${formatShortDate(tomorrow)}(${formatDayName(tomorrow)})`}</p>
       </div>
     </div>
   );
@@ -241,14 +241,14 @@ function CalendarMonthView({ data, nextEvent, now }: { data: CalendarData; nextE
 
   return (
     <div className="grid min-h-0 grid-cols-[minmax(0,1fr)_320px] gap-3">
-      <section className="widget-detail-list calendar-detail-month grid min-h-0 grid-rows-[32px_minmax(0,1fr)] gap-2 rounded-lg border border-[color:var(--item-stroke)] bg-[var(--item-bg)] p-3">
+      <section className="widget-detail-list calendar-detail-month grid min-h-0 grid-rows-[32px_minmax(0,1fr)] gap-2 rounded-lg border border-line bg-surface-sunken p-3">
         <div className="flex items-center justify-between gap-3">
-          <p className="text-sm font-bold uppercase tracking-[0.16em] text-slate-500">{formatMonthTitle(now)}</p>
-          <p className="text-sm font-semibold text-slate-500">選択日をハイライト表示</p>
+          <p className="text-sm font-bold uppercase tracking-[0.16em] text-ink-muted">{formatMonthTitle(now)}</p>
+          <p className="text-sm font-semibold text-ink-muted">選択日をハイライト表示</p>
         </div>
         <div className="grid min-h-0 grid-cols-7 grid-rows-[24px_repeat(5,minmax(0,1fr))] gap-1.5">
           {["月", "火", "水", "木", "金", "土", "日"].map((label) => (
-            <p key={label} className="text-center text-[11px] font-bold uppercase tracking-[0.08em] text-slate-500">
+            <p key={label} className="text-center text-[11px] font-bold uppercase tracking-[0.08em] text-ink-muted">
               {label}
             </p>
           ))}
@@ -257,21 +257,21 @@ function CalendarMonthView({ data, nextEvent, now }: { data: CalendarData; nextE
           ))}
         </div>
       </section>
-      <aside className="widget-detail-secondary calendar-detail-selected-day grid min-h-0 grid-rows-[32px_126px_minmax(0,1fr)] gap-2 rounded-lg border border-[color:var(--item-stroke)] bg-[var(--item-bg)] p-3">
+      <aside className="widget-detail-secondary calendar-detail-selected-day grid min-h-0 grid-rows-[32px_126px_minmax(0,1fr)] gap-2 rounded-lg border border-line bg-surface-sunken p-3">
         <div className="flex items-center justify-between gap-3">
-          <p className="text-sm font-bold uppercase tracking-[0.16em] text-slate-500">選択した日</p>
-          <p className="text-sm font-semibold text-slate-500">{formatDayName(now)}</p>
+          <p className="text-sm font-bold uppercase tracking-[0.16em] text-ink-muted">選択した日</p>
+          <p className="text-sm font-semibold text-ink-muted">{formatDayName(now)}</p>
         </div>
-        <section className="grid content-center rounded-lg bg-blue-100 p-4">
-          <p className="text-xs font-bold uppercase tracking-[0.14em] text-blue-700">今日</p>
-          <p className="mt-2 text-[32px] font-bold leading-none text-slate-950">{formatShortDate(now)}</p>
-          <p className="mt-2 truncate text-sm font-semibold text-slate-600">{nextEvent ? `次は ${formatEventTime(nextEvent)}` : "今後の予定はありません"}</p>
+        <section className="grid content-center rounded-lg bg-accent-soft p-4">
+          <p className="text-xs font-bold uppercase tracking-[0.14em] text-accent">今日</p>
+          <p className="mt-2 text-[32px] font-bold leading-none text-ink">{formatShortDate(now)}</p>
+          <p className="mt-2 truncate text-sm font-semibold text-ink-soft">{nextEvent ? `次は ${formatEventTime(nextEvent)}` : "今後の予定はありません"}</p>
         </section>
         <div className="grid min-h-0 content-start gap-2 overflow-hidden">
           {selectedDayEvents.slice(0, 5).map((event) => (
-            <section key={event.id} className="rounded-lg bg-white px-3 py-2">
-              <time className="text-sm font-bold text-blue-700">{formatEventTime(event)}</time>
-              <p className="mt-1 truncate text-base font-semibold text-slate-800">{event.title}</p>
+            <section key={event.id} className="rounded-lg bg-surface-raised px-3 py-2">
+              <time className="text-sm font-bold text-accent">{formatEventTime(event)}</time>
+              <p className="mt-1 truncate text-base font-semibold text-ink">{event.title}</p>
             </section>
           ))}
         </div>
@@ -282,26 +282,26 @@ function CalendarMonthView({ data, nextEvent, now }: { data: CalendarData; nextE
 
 function Metric({ label, note, value }: { label: string; note: string; value: string }) {
   return (
-    <div className="grid min-w-0 content-center rounded-lg bg-white p-3">
-      <span className="text-[11px] font-bold uppercase tracking-[0.1em] text-slate-500">{label}</span>
-      <strong className="mt-2 truncate text-[28px] font-bold leading-none text-slate-950">{value}</strong>
-      <p className="mt-2 truncate text-sm font-semibold text-slate-500">{note}</p>
+    <div className="grid min-w-0 content-center rounded-lg bg-surface-raised p-3">
+      <span className="text-[11px] font-bold uppercase tracking-[0.1em] text-ink-muted">{label}</span>
+      <strong className="mt-2 truncate text-[28px] font-bold leading-none text-ink">{value}</strong>
+      <p className="mt-2 truncate text-sm font-semibold text-ink-muted">{note}</p>
     </div>
   );
 }
 
 function WeekDayColumn({ date, events, today }: { date: Date; events: CalendarEvent[]; today: boolean }) {
   return (
-    <article className="grid min-h-0 grid-rows-[56px_minmax(0,1fr)] overflow-hidden rounded-lg border border-[color:var(--item-stroke)] bg-[var(--item-bg)]">
-      <header className={today ? "grid content-center border-b border-[color:var(--item-stroke)] bg-blue-100 px-3" : "grid content-center border-b border-[color:var(--item-stroke)] bg-white px-3"}>
-        <p className="text-xs font-bold uppercase tracking-[0.08em] text-slate-500">{formatDayName(date)}</p>
-        <p className="mt-0.5 text-xl font-bold text-slate-950">{formatDayNumber(date)}</p>
+    <article className="grid min-h-0 grid-rows-[56px_minmax(0,1fr)] overflow-hidden rounded-lg border border-line bg-surface-sunken">
+      <header className={today ? "grid content-center border-b border-line bg-accent-soft px-3" : "grid content-center border-b border-line bg-surface-raised px-3"}>
+        <p className="text-xs font-bold uppercase tracking-[0.08em] text-ink-muted">{formatDayName(date)}</p>
+        <p className="mt-0.5 text-xl font-bold text-ink">{formatDayNumber(date)}</p>
       </header>
       <div className="grid min-h-0 content-start gap-2 overflow-hidden p-2">
         {events.slice(0, 3).map((event) => (
           <EventChip key={event.id} event={event} />
         ))}
-        {events.length > 3 ? <p className="rounded-full bg-slate-100 px-2 py-1 text-center text-xs font-bold text-slate-500">{`他${events.length - 3}件`}</p> : null}
+        {events.length > 3 ? <p className="rounded-full bg-control px-2 py-1 text-center text-xs font-bold text-ink-muted">{`他${events.length - 3}件`}</p> : null}
       </div>
     </article>
   );
@@ -311,23 +311,23 @@ function EventChip({ event }: { event: CalendarEvent }) {
   const tone = event.calendarName === "Family" ? "border-amber-500" : event.calendarName === "Home" ? "border-green-600" : "border-blue-600";
 
   return (
-    <section className={`min-w-0 rounded-lg border-l-4 ${tone} bg-white px-2 py-2`}>
-      <time className="text-xs font-bold text-blue-700">{formatEventTime(event)}</time>
-      <p className="mt-1 truncate text-sm font-semibold text-slate-800">{event.title}</p>
+    <section className={`min-w-0 rounded-lg border-l-4 ${tone} bg-surface-raised px-2 py-2`}>
+      <time className="text-xs font-bold text-accent">{formatEventTime(event)}</time>
+      <p className="mt-1 truncate text-sm font-semibold text-ink">{event.title}</p>
     </section>
   );
 }
 
 function MonthDayCell({ date, events, muted, today }: { date: Date; events: CalendarEvent[]; muted: boolean; today: boolean }) {
   return (
-    <section className={`${today ? "outline-2 outline-blue-200 outline" : ""} ${muted ? "opacity-40" : ""} min-w-0 overflow-hidden rounded-lg bg-white p-1.5`}>
-      <p className="text-sm font-bold text-slate-700">{formatDayNumber(date)}</p>
+    <section className={`${today ? "outline-2 outline-accent-strong/40 outline" : ""} ${muted ? "opacity-40" : ""} min-w-0 overflow-hidden rounded-lg bg-surface-raised p-1.5`}>
+      <p className="text-sm font-bold text-ink-soft">{formatDayNumber(date)}</p>
       <div className="mt-1 flex flex-wrap gap-1">
         {events.slice(0, 4).map((event) => (
           <span key={event.id} className={event.calendarName === "Family" ? "h-2 w-2 rounded-full bg-amber-500" : event.calendarName === "Home" ? "h-2 w-2 rounded-full bg-green-600" : "h-2 w-2 rounded-full bg-blue-600"} />
         ))}
       </div>
-      {events.length > 0 ? <p className="mt-1 truncate text-[11px] font-semibold text-slate-500">{events.length}件</p> : null}
+      {events.length > 0 ? <p className="mt-1 truncate text-[11px] font-semibold text-ink-muted">{events.length}件</p> : null}
     </section>
   );
 }
