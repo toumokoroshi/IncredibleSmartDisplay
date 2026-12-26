@@ -540,6 +540,9 @@ calendar detail secondary (month view) probe passes in CI.
 
 ## 17. Local server trial (2026-07-18)
 
+Update (2026-10-10): the server no longer runs on the development Windows PC. It was moved, without code
+changes, to the home server (a LAN Ubuntu NUC) under systemd (§24). The architecture below is unchanged.
+
 A trial of local-server delivery runs on the development Windows PC before buying the planned home server
 (used x86 mini PC, see the home-server plan discussed 2026-07-04). Goal: experience the operational feel of
 server-hosted data (always-on host, periodic regeneration, failure modes) with zero hardware cost, while writing
@@ -629,10 +632,10 @@ scrollable area. `NewsItem` and the service contract are unchanged.
 
 ### Decision
 
-- Kiosk の主配信経路はローカルサーバー(§17)とする。現在は開発用 Windows PC 上の試行で、ホームサーバー(ミニ PC)導入後はそちらへ同じコードを移す。
+- Kiosk の主配信経路はローカルサーバー(§17)とする。2026-10-10 に開発用 Windows PC からホームサーバー(LAN 内の Ubuntu の NUC)へ同じコードのまま移した(§24)。
 - GitHub Pages は公開デモとして残すが、廃止予定とする。Pages でしか動かない機能は追加しない。
 - 「ブラウザへ届くものはすべて公開されうる」という原則は維持する。Repository と Pages デモが公開されており、LAN サーバーにも認証がないため。
-- Cloudflare Access / 自宅 IP allowlist 方式(§13)は不採用とした。Private Calendar はホームサーバー導入時に LAN 内限定の前提で改めて決める。
+- Cloudflare Access / 自宅 IP allowlist 方式(§13)は不採用とした。Private Calendar はホームサーバー(2026-10-10 導入、§24)上で、LAN 内限定の前提で改めて決める。
 
 ### LAN server threat model
 
@@ -668,7 +671,7 @@ scrollable area. `NewsItem` and the service contract are unchanged.
 
 運用上の注意:
 
-- Windows Defender Firewall で node.exe の受信を許可する場合は「プライベート ネットワーク」のみにする。
+- サーバー PC でファイアウォール(ufw)を使う場合は、8080 の受信を自宅 LAN のアドレス帯からだけ許可する。
 - タブレットの Start URL が変わらないよう、ルーターの DHCP 予約などでサーバー PC の LAN IP を固定する。実際の IP アドレスは文書に書かない。
 
 ### GitHub Pages retirement
@@ -676,7 +679,7 @@ scrollable area. `NewsItem` and the service contract are unchanged.
 廃止条件(両方を満たした時点で廃止する):
 
 1. Fully Kiosk Browser の Start URL がローカルサーバーの LAN URL になっている。
-2. ローカルサーバー経由の Kiosk 表示が、連続 30 日間、手動復旧なしで続いている(サーバー PC の再起動後の自動起動を含む)。
+2. ローカルサーバー経由の Kiosk 表示が、連続 30 日間、手動復旧なしで続いている(サーバー PC の再起動後の自動起動を含む)。30 日はホームサーバーへ切り替えた日から数える(§24)。
 
 廃止まで:
 
@@ -873,3 +876,23 @@ Yahoo の利用条件:
 - `main.tsx` で最初の描画の前にテーマを決め、夜に読み込んだときにライトが一瞬表示されないようにする。以後は `useColorScheme` が 1 分ごとに `<html data-theme>` を更新する。React の再描画は起きない。
 - `index.html` に `<meta name="color-scheme" content="light dark">` を置き、WebView の自動反転を止める。Fully の Dark Mode は OFF を推奨する(README)。
 - 色は意味ベースのトークンにまとめ、ダークではトークンの値だけを上書きする(ImplementationPlan の UI 方針)。配色と、ついでに直したライト表示の変更点は `documents/theme-light-dark-comparison.html` でユーザー承認済み。
+
+## 24. Home server introduced; local server moved onto it (2026-10-10)
+
+### Decision
+
+- 中古の Intel NUC(x86)に Ubuntu を入れ、本番のホームサーバーとした。2026-07-04 に検討したホームサーバー計画(中古 x86 ミニ PC、Debian/Ubuntu)の機材にあたる。
+- ローカルサーバー(§17)の動作場所を、開発用 Windows PC からホームサーバーへ移した。コードは変更していない。§17 の「ミニ PC へそのまま移せるコードだけを書く」という方針どおり、Node 標準機能だけで動き、パスの扱いも OS に依存していなかったため。
+- 自動起動は Windows の Startup フォルダ用 `server/autostart-smart-display-server.cmd` をやめ、systemd に替えた。unit の雛形 `server/smart-display.service` を repository に置き、ユーザー名とパスはインストール時に埋める(repository には実際のユーザー名や IP を書かない)。`Restart=always` で、落ちた時と再起動後に自動で立ち上がる。
+- サーバー PC はスリープを無効にし(`sleep.target` などを mask)、タイムゾーンを `Asia/Tokyo` にする。手順は README。
+- Node.js は 22 系を NodeSource から入れる。Ubuntu の apt 標準の nodejs では、`local-server.mjs` が使う `process.loadEnvFile`(Node 20.12 以上)が無い。
+- 依存の更新(`npm audit fix` を含む)はサーバー PC では行わない。サーバー PC は `main` をそのまま動かす場所とし、依存の更新は開発 PC で検証してから `main` に入れる。2026-10-10 時点の `npm audit` の指摘はすべて開発用の依存で、`npm audit --omit=dev` は 0 件だった。
+- 移行時に引き継ぐのは `server/local.env` と `server/generated/mail/state.json`(IMAP の受信位置)だけ。`server/generated/mail/raw/` は個人情報を含み、保持期間で消えるものなので移さない。
+- GitHub Pages を廃止する条件(§19)の「連続 30 日間」は、ホームサーバーへ切り替えた日から数え直す。Windows PC での実績は、サーバー PC の再起動や Windows Update への耐性の確認にならないため。
+
+### Not changed
+
+- 脅威モデル(§19)は変わらない。待ち受け、認証なし、配信対象、secret の扱いは同じ。
+- ホームサーバーが入ったので、Private Calendar(§19、ImplementationPlan.md)は検討できる状態になった。ただし実装の条件は変わらない。LAN 内限定の access-control model を決め、§19 の脅威モデルと `api-calendar-worker-contract.md` / `kiosk-private-access-checklist.md` を改訂し、ユーザーが承認するまでは対象外。
+- ホームサーバー計画の Pi-hole と Home Assistant は、この repository の外で扱う。まだ入れていない。入れる時は、同じ機材で動くこのサーバーのポート(8080)とぶつからないようにする。
+- 死活監視はまだない(SystemDesign.md §12 #11)。

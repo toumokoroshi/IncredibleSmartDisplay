@@ -95,7 +95,7 @@ UI 方針:
 将来の private data 配信:
 
 - 以前の候補だった Cloudflare Access + 自宅 IPv4 allowlist 方式(Addendum §13)は、LAN 配信へ移行したため採用しない。
-- Private Calendar はホームサーバー(ミニ PC)導入時に、LAN 内限定 endpoint を前提とした access-control model を改めて決めてから検討する。それまでは対象外。
+- Private Calendar は、ホームサーバー(LAN 内の Ubuntu の NUC、2026-10-10 導入、Addendum §24)上の LAN 内限定 endpoint を前提とした access-control model を決めてから検討する。それまでは対象外。
 - その場合も OAuth credential、refresh token、calendar identifier などはサーバー側に置き、frontend へは正規化済みの最小化データだけを返す。
 - [api-calendar-worker-contract.md](/c:/WORKSPACE/IncredibleSmartDisplay/documents/api-calendar-worker-contract.md) の busy block contract(`予定あり` のみ、cache しない)は最小化方針として引き継ぐ。[kiosk-private-access-checklist.md](/c:/WORKSPACE/IncredibleSmartDisplay/documents/kiosk-private-access-checklist.md) は Cloudflare 前提のため、LAN 版に改訂してから使う。
 
@@ -500,6 +500,6 @@ Dependency や lockfile を変更した場合は `package.json` と `package-loc
 
 1. 現行 `localDate` Calendar を private data なしでも有用な画面として磨く。
 2. News / Traffic の `staticJson` contract と generator test を維持する。
-3. private Calendar はホームサーバー導入後、LAN 前提の access-control model が固まるまで実装しない。
+3. private Calendar は、ホームサーバー上の LAN 前提の access-control model が固まるまで実装しない。
 4. Kiosk 実機 viewport と長時間運用の確認を増やす。
 5. 将来の SmartHome / VoiceCommand は secret と command endpoint を frontend から分離して設計する。

@@ -40,7 +40,7 @@ Current normal data-source policy:
 - PetPhoto: `staticManifest`
 - Stocks: registered but disabled; `mock` is its only provider until a real source exists. Other widgets have no `mock` provider; mock data lives in `src/test/mocks` as test fixtures.
 
-Private Google Calendar access is out of scope unless the documentation is updated with an accepted access-control model. The Cloudflare Access / home IP allowlist model (Addendum §13) is superseded; private calendar will be re-evaluated against a LAN-only model when the home server is introduced. Do not implement private Google Calendar API access, private iCal access, or a private calendar iframe as the primary UI without explicit user approval and a documentation update.
+Private Google Calendar access is out of scope unless the documentation is updated with an accepted access-control model. The Cloudflare Access / home IP allowlist model (Addendum §13) is superseded; the home server (an Ubuntu NUC on the LAN, Addendum §24) is now in place, and private calendar may be re-evaluated against a LAN-only model hosted there. Do not implement private Google Calendar API access, private iCal access, or a private calendar iframe as the primary UI without explicit user approval and a documentation update.
 
 Server-side code (generators, the local server, any future endpoint) may hold secrets, but nothing it serves may expose private data. JSON it serves must already be normalized to the WidgetData contract, and errors must use the structured, public-safe `{ "error": { code, message, retryable } }` shape.
 

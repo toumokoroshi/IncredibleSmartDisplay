@@ -54,7 +54,7 @@
 flowchart LR
   subgraph Home["自宅 LAN"]
     Tablet["タブレット<br/>Fully Kiosk Browser<br/>(SPA 実行)"]
-    subgraph DevPC["開発用 Windows PC(ローカルサーバー試行)"]
+    subgraph DevPC["ホームサーバー(Ubuntu の NUC、systemd)"]
       LS["server/local-server.mjs<br/>:8080"]
       Gen["News / Traffic 生成ジョブ<br/>(in-process interval)"]
       Env[("server/local.env<br/>ODPT consumerKey")]
@@ -470,16 +470,18 @@ flowchart LR
 
 ### 9.2 系統 A: ローカルサーバーの起動手順(現行の kiosk 主経路)
 
-```powershell
+ホームサーバー(LAN 内の Ubuntu の NUC)で `main` から動かす。OS の準備と systemd の登録を含む全手順は README。
+
+```bash
 # 初回のみ
-npm.cmd ci
-Copy-Item server/local.env.example server/local.env   # ODPT の 2 つの key を記入
+npm ci
+cp server/local.env.example server/local.env   # ODPT の 2 つの key を記入
 
 # フロントのビルド(base path は '/'。VITE_BASE_PATH を設定しない)
-npm.cmd run build
+npm run build
 
-# サーバー起動(dist/ を配信し、News 30 分・Traffic 5 分ごとに再生成)
-npm.cmd run serve:local
+# サーバー起動(dist/ を配信し、News 30 分・Traffic 5 分ごとに再生成)。常時運用は systemd の smart-display サービス
+npm run serve:local
 # 動作確認: http://localhost:8080/healthz
 ```
 
@@ -496,7 +498,7 @@ npm.cmd run serve:local
 | `TRAFFIC_MAIL_YAHOO_ENABLED` | なし(無効) | `1` で Yahoo!路線情報のメールも読み取る(Addendum §21) |
 | `TRAFFIC_MAIL_RETENTION_HOURS` / `TRAFFIC_MAIL_SAMPLE_RETENTION_DAYS` / `TRAFFIC_MAIL_SHADOW_LOG_RETENTION_DAYS` | `24` / `30` / `90` | 手元に保存したメールとシャドーログの保持期間。Gmail は削除しない |
 
-- 自動起動: `server/autostart-smart-display-server.cmd` を Windows の Startup フォルダ(`shell:startup`)へコピーする。
+- 自動起動: `server/smart-display.service`(systemd unit の雛形)を `/etc/systemd/system/` に入れて `enable` する。`Restart=always` で、落ちた時と再起動後に自動で立ち上がる(Addendum §24)。
 - frontend を変更したら `npm run build` をやり直す。サーバーは `dist/` を読むだけなので再起動は不要だが、タブレット側は再読込(6 時間ごとの autoReload か手動)まで旧ビルドのまま動く。
 - `server/sleep-display-and-close-apps.ps1` は開発 PC 用の補助スクリプト(GUI アプリを閉じてディスプレイをスリープ)。サーバー本体とは独立。
 
@@ -547,7 +549,7 @@ src/
   utils/                      cache、status、queryPolicy、date、layoutProbe 等
   test/mocks/                 テスト用の固定データ(fixture)
 scripts/                      News / Traffic generator、ODPT source、写真準備、layout probe
-server/                       local-server.mjs、autostart、local.env.example
+server/                       local-server.mjs、systemd unit の雛形、local.env.example
 data-sources/                 手動 Traffic ソース(Pages ビルド用)
 public/                       data/*.json、pets/、icons/(自己ホスト)、debug-viewport.html
 documents/                    計画書・判断ログ・契約・UI 比較 preview HTML
@@ -573,7 +575,7 @@ Service の adapter、settings schema、contract test、config の変更で完�
 
 ### 11.3 private data(将来)
 
-Cloudflare Access 方式(Addendum §13)は不採用になった。ホームサーバー導入時に「LAN 内限定 endpoint」を前提とした access-control model を決め、`api-calendar-worker-contract.md` と `kiosk-private-access-checklist.md` を改訂してから着手する。LAN 内限定であることだけでは private data を配信する理由にならない(Addendum §19)。
+Cloudflare Access 方式(Addendum §13)は不採用になった。ホームサーバー(Addendum §24)上の「LAN 内限定 endpoint」を前提とした access-control model を決め、`api-calendar-worker-contract.md` と `kiosk-private-access-checklist.md` を改訂してから着手する。LAN 内限定であることだけでは private data を配信する理由にならない(Addendum §19)。
 
 ---
 
@@ -593,7 +595,7 @@ Cloudflare Access 方式(Addendum §13)は不採用になった。ホームサ�
 | 8 | データ契約が 2 か所に別々に書かれている(Service の手書き型ガードと definition の zod schema)。片方だけ更新されるとずれる | `calendarService.ts` と `calendar.definition.ts` など | 解消(2026-10-03、`widgets/{name}/schema.ts`) |
 | 9 | Header の「最終更新」は frontend の取得成功時刻で、データ自体の鮮度(`generatedAt`)ではない。generator が止まって古い JSON を返し続けても `success` に見える | `useWidgetData.ts`、`headerStatus.ts` | 未対応 |
 | 10 | ODPT Challenge2026 の提供保証が 2027-03-12 で終わり、東急目黒線と JR山手線は `unknown` になる見込み。以前の代替案(鉄道コム RSS)は提供されていなかった | Addendum §17、§21 | 調査済み・方針未決(2026-10-04、Addendum §21) |
-| 11 | 系統 A は開発用 PC 上で動いており、PC のスリープ・再起動・Windows Update でサーバーが止まる。死活監視はない | `server/`、Addendum §17 | 未対応 |
+| 11 | 系統 A は開発用 PC 上で動いており、PC のスリープ・再起動・Windows Update でサーバーが止まる。死活監視はない | `server/`、Addendum §17 | 一部解消(2026-10-10、Ubuntu PC へ移して systemd で自動再起動し、スリープを無効にした。死活監視はまだない。Addendum §24) |
 | 12 | `public/pets/` に約 57 MB の JPEG が commit されており、系統 B で公開もされている | `public/pets/` | 未対応 |
 | 13 | 旧 `development` branch がローカルと remote に残っている | `git branch -a` | 未対応 |
 | 14 | AGENTS.md と ImplementationPlan.md が GitHub Pages 公開を前提にしたままで、LAN サーバーの脅威モデルがない | `AGENTS.md`、Addendum §13 | 解消(2026-10-03、Addendum §19) |

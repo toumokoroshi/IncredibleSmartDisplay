@@ -95,7 +95,7 @@ git switch develop
 
 `git push origin main` 後:
 
-1. サーバー PC で `main` を取得し、`npm.cmd run build` で `dist/` を作り直す。`dist/` だけの変更ならサーバーの再起動は不要。`server/` や `scripts/` を変えた場合はサーバーを再起動する
+1. サーバー PC で `main` を取得し、`dist/` を作り直す(手順は「ローカルサーバー」の「更新」)。`dist/` だけの変更ならサーバーの再起動は不要。`server/` や `scripts/` を変えた場合はサーバーを再起動する
 2. タブレット / Fully Kiosk Browser で再読み込みし、実機表示を確認する
 3. GitHub の Actions タブで `Deploy Pages` workflow が成功していることを確認する(Pages デモを廃止するまで)
 
@@ -124,32 +124,80 @@ npm.cmd run test:coverage
 
 ## ローカルサーバー(主経路)
 
-初回:
+ホームサーバー(LAN 内の Ubuntu の NUC。以下、サーバー PC)で動かす。開発 PC(Windows)は開発と `main` への反映だけに使う。以下のコマンドは、Windows から `ssh <user>@<サーバーPCのLAN IP>` で入り、サーバー PC の bash で実行する。
 
-```powershell
-npm.cmd ci
-Copy-Item server/local.env.example server/local.env
+初回(OS の準備):
+
+```bash
+# Node.js 22。apt 標準の nodejs は古く、サーバーが使う process.loadEnvFile(20.12 以上)が無い
+curl -fsSL https://deb.nodesource.com/setup_22.x | sudo -E bash -
+sudo apt install -y nodejs git openssh-server
+sudo timedatectl set-timezone Asia/Tokyo
+# スリープさせない(デスクトップ版の自動サスペンドや、ノート PC の蓋閉じを無効にする)
+sudo systemctl mask sleep.target suspend.target hibernate.target hybrid-sleep.target
+# ufw を有効にしている場合は、自宅 LAN のアドレス帯からだけ 8080 を許可する
+sudo ufw allow from <自宅LANのアドレス帯>/24 to any port 8080 proto tcp
+```
+
+初回(リポジトリと secret):
+
+```bash
+git clone https://github.com/toumokoroshi/IncredibleSmartDisplay.git ~/IncredibleSmartDisplay
+cd ~/IncredibleSmartDisplay
+git switch main
+npm ci
+cp server/local.env.example server/local.env
+chmod 600 server/local.env
 # server/local.env に ODPT_CENTER_CONSUMER_KEY と ODPT_CHALLENGE_CONSUMER_KEY を記入する(commit しない)
+npm run build            # VITE_BASE_PATH は設定しない(base は "/")
 ```
 
-ビルドと起動:
+- `npm audit fix` はサーバー PC で実行しない。`package.json` / `package-lock.json` が `main` とずれる。依存更新は開発 PC で行う
+- 動作確認だけなら `npm run serve:local` で起動できる(`http://<サーバーPCのLAN IP>:8080/` で待ち受け、Ctrl+C で停止)。常時運用は下の systemd で行う
 
-```powershell
-npm.cmd run build        # VITE_BASE_PATH は設定しない(base は "/")
-npm.cmd run serve:local  # http://<サーバーPCのLAN IP>:8080/ で待ち受け
+自動起動(systemd。落ちた時や再起動後も自動で立ち上がる):
+
+```bash
+cd ~/IncredibleSmartDisplay
+sed "s|__USER__|$USER|g; s|__REPO__|$PWD|g" server/smart-display.service \
+  | sudo tee /etc/systemd/system/smart-display.service > /dev/null
+sudo systemctl daemon-reload
+sudo systemctl enable --now smart-display
 ```
+
+- `which node` が `/usr/bin/node` 以外なら、インストール後の `/etc/systemd/system/smart-display.service` の `ExecStart` を合わせる
+- 手動起動の `npm run serve:local` が動いているとポート 8080 が使えないので、先に止める
+
+| やりたいこと | コマンド |
+| --- | --- |
+| 状態を見る | `systemctl status smart-display` |
+| ログを見る | `journalctl -u smart-display -f` |
+| 再起動 | `sudo systemctl restart smart-display` |
+| 止める / 自動起動をやめる | `sudo systemctl stop smart-display` / `sudo systemctl disable smart-display` |
+
+更新(`main` を push した後):
+
+```bash
+cd ~/IncredibleSmartDisplay
+git pull --ff-only origin main
+npm ci                                # package-lock.json が変わった時だけ
+npm run build                         # dist/ だけの変更なら再起動は不要
+sudo systemctl restart smart-display  # server/ や scripts/ を変えた時
+```
+
+運用メモ:
 
 - News は NHK RSS から 30 分ごと、Traffic は ODPT から 5 分ごとに `server/generated/data/` へ再生成される
-- 生成ジョブの状態は `http://localhost:8080/healthz` の `lastSuccessAt` / `lastError` で確認する
+- 生成ジョブの状態は `http://<サーバーPCのLAN IP>:8080/healthz` の `lastSuccessAt` / `lastError` で確認する
 - consumerKey が未設定の路線は `unknown`(取得失敗)と表示される
 - 運行情報メールの受信(任意、`documents/ImplementationPlan_Addendum.md` §21): `server/local.env` に専用 Gmail アドレス(`MAIL_IMAP_USER`)とアプリパスワード(`MAIL_IMAP_PASSWORD`)を書くと、5 分ごとに受信して `server/generated/mail/raw/` に原文を保存する。今は保存だけで、画面の表示には使わない。アプリパスワードは Google アカウントの「2 段階認証プロセス」を有効にしてから「アプリ パスワード」で発行する
 - `server/generated/mail/` には受信アドレスや配信停止用 URL などの個人情報が入る。commit したり、人に渡したりしない
 - 保存したメールは取り込みから 1 日で自動削除される。運行情報メールは読み取り処理の確認用に 30 日残す。削除されるのは手元のファイルだけで、Gmail の受信箱は変わらない(`documents/ImplementationPlan_Addendum.md` §21)
 - 受信したメールは毎回読み取り直され、結果が `server/generated/mail/events.json` と `parse-report.json`(メールごとの判定。ファイル名だけ)に出る。Yahoo!路線情報のメールは `TRAFFIC_MAIL_YAHOO_ENABLED=1` の時だけ読み取る
 - ODPT とメールの食い違いは `server/generated/mail/shadow-log.jsonl` に記録される。画面の表示は ODPT のまま変わらない
-- 自動起動: `server/autostart-smart-display-server.cmd` を Startup フォルダ(Win+R → `shell:startup`)へコピーする。やめる時はコピーを削除する
-- サーバーは作業ディレクトリの `dist/` を配信する。`develop` や `feature/*` を checkout した状態で `build` すると、その内容がタブレットに出る。実機に出すビルドは `main` で作る
-- Windows Defender Firewall で node.exe を許可する時は「プライベート ネットワーク」だけにする。ルーターのポート開放はしない(理由は Addendum §19)
+- サーバー PC を入れ替える時は、`server/local.env` と `server/generated/mail/state.json`(メールをどこまで受信したかの記録)を `scp` で移す。`server/generated/mail/raw/` は移さない。旧サーバーはメール受信が二重にならないよう、切り替えたらすぐ止める
+- サーバーは作業ディレクトリの `dist/` を配信する。`develop` や `feature/*` を checkout した状態で `build` すると、その内容がタブレットに出る。サーバー PC は `main` から動かさない
+- ルーターのポート開放はしない(理由は Addendum §19)
 - タブレットの Start URL が変わらないよう、ルーターの DHCP 予約でサーバー PC の LAN IP を固定する
 
 ## GitHub Pages(公開デモ、廃止予定)
