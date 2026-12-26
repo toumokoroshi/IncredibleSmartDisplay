@@ -1,4 +1,46 @@
 # CLAUDE.md
 
-Read and follow `AGENTS.md` in this repository root. It is the single source of project rules (architecture, privacy/static-hosting policy, git/commit rules, verification steps) and applies regardless of which AI coding tool is in use.
-ユーザーとの会話とドキュメントはすべて日本語で
+自宅のリビングに置く、個人用スマートディスプレイ。このファイルを文書の最上位とする。ユーザーとの会話、文書、PR は日本語で書く。
+
+## 文書の階層
+
+上にあるものほど優先する。
+
+| 順位 | 文書 | 書くこと |
+| --- | --- | --- |
+| 1 | `CLAUDE.md` | 文書の階層、判断の原則、作業と PR の進め方 |
+| 2 | `docs/PRODUCT.md` | 不変条件、ユーザーへの約束、非目標、保留 |
+| 3 | `docs/SECURITY.md` | 脅威モデル、信頼境界、安全な作業の範囲 |
+| 4 | `docs/DESIGN.md` | 見た目、コンポーネント、操作の規範 |
+| 4 | `docs/ARCHITECTURE.md` | 層の責務、データの契約、取得と生成の仕組み |
+| 5 | `docs/BACKLOG.md` | 進行中の作業、期限、未対応の課題 |
+| 5 | `README.md` | 環境構築、更新、運用の手順 |
+
+`docs/SECURITY.md` は常に読み込む。機能を足す、変える前には `docs/PRODUCT.md` を、UI を変える前には `docs/DESIGN.md` を、データの流れを変える前には `docs/ARCHITECTURE.md` を読む。
+
+@docs/SECURITY.md
+
+## 判断の原則
+
+- 判断に迷うときは、上位の目標、要求、仕様に従う。上位の文書でも決まらない製品の振る舞いは、推奨案とその代償を示してユーザーに決めてもらう。
+- 不具合は、現象が出た箇所だけを塞ぐのではなく、全体を見て原因から直す。同じ原因の箇所がほかにないかを確認し、設計に原因があるなら設計を直す。
+- 文書とコード、または文書どうしが食い違っていたら、上位の文書に沿って作業を進め、食い違いを報告して同じ PR で直す。どちらが意図なのか分からないときはユーザーに聞く。
+
+## 文書の保守
+
+- 文書には現在の姿だけを書く。決定を変えたら同じ PR で該当文書を書き換え、古い記述は残さない。経緯は git の履歴で追う。
+- 決定の理由は、将来の判断に要るものだけを結論に添えて 1、2 文で書く。
+- 同じことを 2 か所に書かない。コードを読めば分かる型や設定値は写さず、場所を示す。
+- 新しい文書を増やす前に、既存の文書に置けないかを確認する。
+
+## 作業と PR
+
+ブランチは `main` と `feature/<目的>` だけを使う。`main` はホームサーバーがそのまま動かすので、直接作業しない。
+
+1. `main` から `feature/<目的>` を切る。
+2. UI を変える場合は、実装の前に `docs/DESIGN.md` の手順でプレビューの承認を得る。
+3. `npm run build`、`npm run test:run`、`npm run lint` を通す。画面に影響する変更では `npm run test:layout` も通す。
+4. push して `main` への PR を作る。1 つの PR の目的は 1 つにし、UI 変更、依存の更新、リファクタリングを混ぜない。
+5. PR の本文には、目的、変更点、確認したこと、確認できていないことを書く。UI 変更には `1524 x 1016` の画面を添える。
+6. CI が通ったら、ユーザーが確認して「Rebase and merge」で取り込む。Claude は merge しない。
+7. ホームサーバーへの反映は `README.md` の手順で行う。

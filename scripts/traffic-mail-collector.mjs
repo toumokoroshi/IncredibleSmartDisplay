@@ -1,4 +1,4 @@
-// Traffic operation-info email collector (stage 1 of the mail-based traffic source, Addendum §21).
+// Traffic operation-info email collector (stage 1 of the mail-based traffic source, docs/ARCHITECTURE.md).
 //
 // Stores every message in the dedicated mailbox as raw .eml plus a small metadata sidecar, so that
 // real 東急線運行情報メール / Yahoo!路線情報 mails accumulate as samples before the parser exists.
@@ -82,7 +82,7 @@ async function saveMessage(rawDir, uidValidity, message, fetchedAt) {
     join(rawDir, `${baseName}.json`),
     `${JSON.stringify(
       {
-        // Retention is counted from fetchedAt (Addendum §21), so a backlog fetched after downtime
+        // Retention is counted from fetchedAt (docs/ARCHITECTURE.md), so a backlog fetched after downtime
         // still gets its full retention window.
         fetchedAt: fetchedAt.toISOString(),
         from: message.envelope?.from?.map((sender) => sender.address).filter(Boolean) ?? [],

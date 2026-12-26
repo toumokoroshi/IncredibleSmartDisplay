@@ -1,4 +1,4 @@
-// Retention for stored operation-info mails and the shadow log (Addendum §21).
+// Retention for stored operation-info mails and the shadow log (docs/ARCHITECTURE.md).
 //
 // Only local files are deleted; the Gmail mailbox and state.json are never touched, so nothing is
 // re-downloaded. Retention is counted from when the server fetched the mail (fetchedAt), falling

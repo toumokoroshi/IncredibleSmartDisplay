@@ -18,7 +18,7 @@ import {
 } from "../scripts/traffic-mail-retention.mjs";
 import { DEFAULT_MAIL_INCIDENT_TTL_MINUTES, recordTrafficMailShadow } from "../scripts/traffic-mail-state.mjs";
 
-// LAN-only feeds. NHK headlines must not be committed or deployed to GitHub Pages
+// LAN-only feeds. NHK headlines must not be committed or served outside the LAN
 // (redistribution is not clearly licensed), so the generated output lives in
 // server/generated/ which is gitignored.
 const DEFAULT_LOCAL_NEWS_FEEDS = [
@@ -56,7 +56,7 @@ const MIME_TYPES = {
 const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const distDir = resolve(repoRoot, "dist");
 const generatedDataDir = resolve(repoRoot, "server", "generated", "data");
-// Raw operation-info mails (Addendum §21). Deliberately outside generatedDataDir so they are never served.
+// Raw operation-info mails (docs/ARCHITECTURE.md). Deliberately outside generatedDataDir so they are never served.
 const generatedMailDir = resolve(repoRoot, "server", "generated", "mail");
 
 // server/local.env (gitignored) holds ODPT_CENTER_CONSUMER_KEY / ODPT_CHALLENGE_CONSUMER_KEY. It is optional:
@@ -249,7 +249,7 @@ async function runJob(job) {
   }
 }
 
-// Re-parse every stored mail into events.json (Addendum §21 stage 3). Only counts are logged.
+// Re-parse every stored mail into events.json (docs/ARCHITECTURE.md). Only counts are logged.
 async function rebuildMailTrafficEvents() {
   const { events, report } = await buildMailTrafficEvents({
     rawDir: resolve(generatedMailDir, "raw"),
@@ -264,7 +264,7 @@ async function rebuildMailTrafficEvents() {
   return report;
 }
 
-// Deletes only local files (Addendum §21): stored mails past their retention and old shadow-log entries.
+// Deletes only local files (docs/ARCHITECTURE.md): stored mails past their retention and old shadow-log entries.
 // Gmail and state.json are untouched, so deleted mails are not fetched again.
 async function pruneMailFiles(report) {
   const { deleted } = await pruneStoredMails({
@@ -282,7 +282,7 @@ async function pruneMailFiles(report) {
   }
 }
 
-// Shadow mode (Addendum §21): compare mail-derived states with ODPT and log disagreements, without
+// Shadow mode (docs/ARCHITECTURE.md): compare mail-derived states with ODPT and log disagreements, without
 // changing the served traffic.json. A failure here must not fail the traffic job.
 async function runTrafficMailShadow(odptLines) {
   try {
