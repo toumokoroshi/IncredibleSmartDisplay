@@ -1,11 +1,11 @@
-// Traffic operation-info mail state (stage 2 of the mail-based traffic source, Addendum §21).
+// Traffic operation-info mail state (stage 2 of the mail-based traffic source, docs/ARCHITECTURE.md).
 //
 // Turns mail-derived events into per-line states and defines how they combine with ODPT. Nothing here
 // reads mail bodies: stage 3's parser will write events to server/generated/mail/events.json. Until the
 // parser is verified against real mails, the result is only compared with ODPT in a shadow log and the
 // served traffic.json stays ODPT-only.
 //
-// Safety rules (Addendum §21): mail never produces "normal" (mails only arrive on incidents, so silence
+// Safety rules (docs/ARCHITECTURE.md): mail never produces "normal" (mails only arrive on incidents, so silence
 // is not evidence of normal operation), and an incident with no newer mail expires to "no information"
 // after a TTL so a missed recovery mail cannot leave a stale delay on screen.
 import { appendFile, mkdir, readFile } from "node:fs/promises";

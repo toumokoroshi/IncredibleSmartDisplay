@@ -1,0 +1,19 @@
+# IncredibleSmartDisplay local server, as a systemd service on the Ubuntu server PC.
+# __USER__ and __REPO__ are placeholders. Install from the repository root (see README):
+#   sed "s|__USER__|$USER|g; s|__REPO__|$PWD|g" server/smart-display.service \
+#     | sudo tee /etc/systemd/system/smart-display.service > /dev/null
+#   sudo systemctl daemon-reload && sudo systemctl enable --now smart-display
+[Unit]
+Description=IncredibleSmartDisplay local server
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=__USER__
+WorkingDirectory=__REPO__
+ExecStart=/usr/bin/node server/local-server.mjs
+Restart=always
+RestartSec=10
+
+[Install]
+WantedBy=multi-user.target

@@ -1,7 +1,7 @@
 // ODPT (Open Data Platform for Transportation) traffic source.
 //
 // The three required lines are split across two separate ODPT programs with separate API hosts and
-// separate consumerKeys (see documents/ImplementationPlan_Addendum.md §17):
+// separate consumerKeys (see docs/ARCHITECTURE.md):
 // - 都営三田線 is Center data (permanent, CC BY) on api.odpt.org.
 // - 東急目黒線 and JR山手線 are Challenge2026-limited data on api-challenge.odpt.org.
 //
@@ -85,7 +85,7 @@ async function fetchLine(lineSource, env, { fetchImpl, timeoutMs }) {
     };
   } catch (error) {
     // Never log the request URL here: it carries acl:consumerKey as a query parameter, and that must
-    // not end up in logs (see AGENTS.md "Static Hosting And Privacy").
+    // not end up in logs (see docs/SECURITY.md).
     console.warn(`[odpt-traffic] ${lineSource.id} fetch failed: ${error instanceof Error ? error.message : String(error)}`);
     return unknownLine(lineSource, fallbackUpdatedAt, "ODPT fetch failed");
   }

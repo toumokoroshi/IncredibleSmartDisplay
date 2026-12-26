@@ -1,4 +1,4 @@
-// Traffic operation-info mail parser (stage 3 of the mail-based traffic source, Addendum §21).
+// Traffic operation-info mail parser (stage 3 of the mail-based traffic source, docs/ARCHITECTURE.md).
 //
 // PROVISIONAL: the Yahoo!路線情報 layout is based on one real mail (2026-10-09); the 東急線運行情報メール
 // layout has not been observed yet, so its rules are a guess. Results are used only in shadow mode
@@ -23,7 +23,7 @@ export const MAIL_TRAFFIC_SOURCES = [
   },
   {
     // Yahoo!路線情報 運行情報メール (data by レスキューナウ). Off unless TRAFFIC_MAIL_YAHOO_ENABLED=1,
-    // pending the user's review of the Yahoo terms on storing/processing the data (Addendum §21).
+    // pending the user's review of the Yahoo terms on storing/processing the data (docs/BACKLOG.md).
     dkimDomain: "mail.yahoo.co.jp",
     fromAddress: "alerts-transit@mail.yahoo.co.jp",
     id: "yahooMail",
