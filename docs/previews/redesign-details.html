@@ -27,13 +27,13 @@ body{margin:0;background:#cfd3da;color:#1f1f1f;font-family:"Google Sans Flex","N
 
 /* ---- 画面 ---- */
 .screen{--app:#f0f4f9;--card:#ffffff;--well:#f0f4f9;--ink:#1f1f1f;--soft:#444746;--muted:#5c5f62;--line:#e1e5ea;--btn:#e2e8f1;
-  --hi:#b3470f;--lo:#0b57d0;--rain:#0b57d0;--accent:#0b57d0;--on-accent:#fff;--accent-soft:#d3e3fd;--night:#f0f4f9;
+  --hi:#b3470f;--lo:#0b57d0;--rain:#0b57d0;--accent:#0b57d0;--on-accent:#fff;--accent-soft:#d3e3fd;--night:#f0f4f9;--dusk:#dfe6f0;
   --ok:#146c2e;--warn-bg:#ffdf99;--warn:#5b3f00;--alert-bg:#b3261e;--alert:#fff;--none-bg:#e3e7ec;--none:#444746;
   width:1524px;height:1016px;padding:32px;background:var(--app);color:var(--ink);overflow:hidden;
   display:grid;grid-template-rows:64px minmax(0,1fr);gap:16px;line-height:1.25;
   font-family:"Google Sans Flex","Noto Sans JP","Noto Sans CJK JP",sans-serif;font-weight:400;font-variant-numeric:tabular-nums}
 .screen.dark{--app:#131314;--card:#1e1f20;--well:#2a2c2e;--ink:#e3e3e3;--soft:#c4c7c5;--muted:#a9adb0;--line:#3c4043;--btn:#333537;
-  --hi:#ffb68e;--lo:#a8c7fa;--rain:#a8c7fa;--accent:#a8c7fa;--on-accent:#062e6f;--accent-soft:#1f3a68;--night:#18191b;
+  --hi:#ffb68e;--lo:#a8c7fa;--rain:#a8c7fa;--accent:#a8c7fa;--on-accent:#062e6f;--accent-soft:#1f3a68;--night:#18191b;--dusk:#252628;
   --ok:#8fd8a0;--warn-bg:#5a4300;--warn:#ffdf99;--alert-bg:#f2b8b5;--alert:#601410;--none-bg:#333537;--none:#c4c7c5}
 .screen img,.screen svg{display:block}
 .card{background:var(--card);border-radius:32px;overflow:hidden;min-width:0;min-height:0}
@@ -54,6 +54,7 @@ body{margin:0;background:#cfd3da;color:#1f1f1f;font-family:"Google Sans Flex","N
 .day{padding:22px 28px;display:grid;grid-template-rows:auto 1fr auto}
 .day .n{font-size:26px;font-weight:500}.day .n span{font-weight:400;color:var(--soft);margin-left:10px}
 .day .m{display:grid;grid-template-columns:116px auto auto 1fr;align-items:center;column-gap:26px}
+.day .m:has(small){column-gap:14px}.day .m:has(small) b{font-size:74px}
 .day .m b{font-size:80px;font-weight:400;letter-spacing:-.03em;line-height:1}
 .day .f{display:flex;justify-content:space-between;align-items:center;height:48px;white-space:nowrap}
 .day .r{display:flex;align-items:center;gap:6px;font-size:34px;color:var(--rain);letter-spacing:-.02em}
@@ -62,6 +63,22 @@ body{margin:0;background:#cfd3da;color:#1f1f1f;font-family:"Google Sans Flex","N
 .hours{position:relative}
 .hours .sc{position:absolute;inset:0;overflow:hidden}
 .hours .side{position:absolute;left:0;top:0;bottom:0;width:76px;background:var(--card);color:var(--muted)}
+
+.t small,.day b small{font-size:.46em;letter-spacing:0;vertical-align:.62em;line-height:0;margin-left:.06em}
+.slots{position:relative;padding:20px 0 20px 76px}
+.slots .row{display:flex;gap:8px;height:100%;overflow:hidden}
+.slot{flex:0 0 96px;border-radius:24px;background:var(--well);display:grid;grid-template-rows:64px 96px 92px 64px 44px 1fr;justify-items:center;align-items:center;padding:8px 6px 14px;white-space:nowrap}
+.slot.n{background:var(--dusk)}
+.slot .h{font-size:24px;color:var(--soft)}
+.slot .d{font-size:40px;letter-spacing:-.02em}
+.slot .p{width:100%;height:48px;border-radius:24px;display:grid;place-items:center;font-size:28px;color:var(--muted)}
+.slot .p.some{color:var(--rain)}.slot .p.on{background:var(--accent);color:var(--on-accent);font-weight:500}
+.slot .mm{font-size:22px;color:var(--rain)}
+.slot .w{display:grid;justify-items:center;gap:12px;font-size:25px;color:var(--soft)}
+.slot.sun{flex-basis:76px;background:none;padding:8px 0;grid-template-rows:64px 96px;align-content:start}
+.slot.sun .h{color:var(--ink);font-size:22px}
+.slot.date{flex-basis:84px;background:none;grid-template-rows:1fr;font-size:30px;font-weight:500}
+.slots .side{position:absolute;left:0;top:0;bottom:0;width:76px;color:var(--muted)}
 
 /* 交通 */
 .tr{display:grid;grid-template-rows:repeat(3,minmax(0,1fr));gap:16px;min-height:0}
@@ -123,7 +140,7 @@ body{margin:0;background:#cfd3da;color:#1f1f1f;font-family:"Google Sans Flex","N
 <div class="full" id="full" hidden></div>
 <script>
 const ROOT="../../public", ICON=ROOT+"/icons/meteocons/static/", q=new URLSearchParams(location.search);
-const state={traffic:q.get("traffic")??"trouble",news:Number(q.get("news")??0),photo:q.get("photo")??"tall"};
+const state={unit:q.get("unit")??"deg",traffic:q.get("traffic")??"trouble",news:Number(q.get("news")??0),photo:q.get("photo")??"tall"};
 const svg=(s,d,w=1.9)=>`<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 const UMB='<path d="M12 3v1M3 13a9 9 0 0 1 18 0zM12 13v5.5a2 2 0 0 0 4 0"/>', HOME='<path d="M4 11l8-7 8 7M6 9.5V20h4.5v-6h3v6H18V9.5"/>', RE='<path d="M20 11a8 8 0 0 0-14-4.5L3 9M3 4v5h5M4 13a8 8 0 0 0 14 4.5l3-2.5M21 20v-5h-5"/>', WIND='<path d="M3 9h11a3 3 0 1 0-3-3M3 13h15a3 3 0 1 1-3 3M3 17h7"/>', DROP='<path d="M12 3.5c3.4 4 5.5 6.9 5.5 9.9a5.5 5.5 0 0 1-11 0c0-3 2.1-5.9 5.5-9.9z"/>';
 const top_=()=>`<div class="top"><div class="home">${svg(32,HOME)}</div><b>07:25</b><span>12月28日(月)</span><div class="re">${svg(24,RE)}</div></div>`;
@@ -154,10 +171,17 @@ function hours(){
   </svg>`;
 }
 const day=(n,d,ic,h,l,r,a)=>`<div class="card day"><div class="n">${n}<span>${d}</span></div><div class="m"><img src="${ICON}${ic}.svg" width="116" height="116" alt=""><b style="color:var(--hi)">${h}°</b><b style="color:var(--lo)">${l}°</b></div><div class="f"><div class="a">${a}</div><div class="r${r>=50?" on":""}">${svg(30,UMB)}${r}%</div></div></div>`;
-const weather=()=>top_()+`<div class="wx"><div class="days">
+function slots(){
+  const hi=T.indexOf(Math.max(...T.slice(0,24))),lo=T.indexOf(Math.min(...T.slice(0,24)));
+  const sun=(ic,t)=>`<div class="slot sun"><div class="h">${t}</div><img src="${ICON}${ic}.svg" width="72" height="72" alt=""></div>`;
+  return T.map((t,i)=>{const h=i+8,c=h%24,r=R[i],n=c<7||c>=17,e=i===hi?"var(--hi)":i===lo?"var(--lo)":"inherit";
+    return (c===0?`<div class="slot date">29日</div>`:"")+(h===17?sun("sunset","16:33"):h===31?sun("sunrise","6:49"):"")+`<div class="slot${n?" n":""}"><div class="h">${c}時</div><img src="${ICON}${K(h)}.svg" width="78" height="78" alt=""><div class="d" style="color:${e}">${Math.round(t)}°</div><div class="p${r>=50?" on":r>=20?" some":""}">${r}%</div><div class="mm">${MM[i]?MM[i]+"mm":""}</div><div class="w"><svg width="26" height="26" viewBox="-12 -12 24 24" style="transform:rotate(${DIR[i%16]+180}deg)" fill="currentColor"><path d="M0 -10L7 9L0 5L-7 9Z"/></svg>${2+(i*7%4)}</div></div>`;}).join("");
+}
+const unit=h=>{const c=x=>x.replace(/°(?=<\/(b|div)>)/g,"<small>℃</small>").replace(/°(?=<\/text>)/g,`<tspan font-size="62%">℃</tspan>`).replace(/°/g,"℃");return state.unit==="all"?c(h):state.unit==="now"?h.replace(/(<div class="t">-?\d+)°/,"$1<small>℃</small>"):h;};
+const weather=slot=>top_()+unit(`<div class="wx"><div class="days">
   <div class="cur"><img src="${ICON}clear-day.svg" width="184" height="184" alt=""><div><div class="t">5°</div><div class="c">晴れ</div></div><div class="s"><span><i>体感</i>3°</span><span><i>湿度</i>50%</span><span><i>風</i>北東 3m/s</span></div></div>
   ${day("今日","くもり のち 雨","rain",10,1,60,"傘があると安心")}${day("明日","晴れ","partly-cloudy-day",9,1,0,"朝晩は冷える")}</div>
-  <div class="card hours"><div class="sc">${hours()}</div><div class="side"><div style="position:absolute;left:26px;top:422px;color:var(--rain)">${svg(36,UMB)}</div><div style="position:absolute;left:26px;top:518px">${svg(34,WIND)}</div></div></div></div>`;
+  ${slot===true?`<div class="card slots"><div class="row">${slots()}</div><div class="side"><div style="position:absolute;left:26px;top:294px;color:var(--rain)">${svg(36,UMB)}</div><div style="position:absolute;left:26px;top:452px">${svg(34,WIND)}</div></div></div>`:`<div class="card hours"><div class="sc">${hours()}</div><div class="side"><div style="position:absolute;left:26px;top:422px;color:var(--rain)">${svg(36,UMB)}</div><div style="position:absolute;left:26px;top:518px">${svg(34,WIND)}</div></div></div>`}</div>`);
 
 // ---- 交通
 const OK="M8 12.5l2.8 2.8L16.2 9.5",Q="M9.6 9.6a2.5 2.5 0 1 1 3.6 2.3c-.8.4-1.2.8-1.2 1.7M12 16.6v.1",IC={normal:OK,delay:"M12 7v5.4l3.4 2",suspend:"M8.7 8.7l6.6 6.6M15.3 8.7l-6.6 6.6",unknown:Q};
@@ -180,15 +204,16 @@ const calendar=()=>top_()+`<div class="cl">${month(2026,11,1)}${month(2027,0)}${
 // ---- 写真
 const photo=()=>`<div class="ph"><div class="bt top"><div class="home">${svg(32,HOME)}</div></div><div><div class="big">07:25</div><div class="d">12月28日(月)</div></div></div><div class="pic"><img src="${ROOT}/pets/${state.photo==="wide"?"pxl-20240817-103215072-portrait":"1765611530957"}.jpg" alt=""></div>`;
 
-const PAGES=[["weather","天気",weather],["traffic","交通",traffic],["news","ニュース",news],["calendar","カレンダー",calendar],["petPhoto","写真",photo]];
+const PAGES=[["weather","天気",()=>weather()],["weatherSlot","天気、スロット型",()=>weather(true)],["traffic","交通",traffic],["news","ニュース",news],["calendar","カレンダー",calendar],["petPhoto","写真",photo]];
 const screen=(p,t,now)=>now?`<img src="current-${p}-${t}.webp" width="1524" height="1016" alt="現在の画面">`:`<div class="screen ${t} ${p==="petPhoto"?"photo":""}">${PAGES.find(x=>x[0]===p)[2]()}</div>`;
 const fit=()=>{document.querySelectorAll(".thumb").forEach(t=>t.firstElementChild.style.transform=`scale(${t.clientWidth/1524})`);
   const f=document.getElementById("full").firstElementChild;if(f){const k=Math.min(innerWidth/1524,innerHeight/1016);f.style.transform=`scale(${k})`;f.style.left=(innerWidth-1524*k)/2+"px";f.style.top=(innerHeight-1016*k)/2+"px";}};
 const open=(p,t,now)=>{const f=document.getElementById("full");f.innerHTML=screen(p,t,now);f.hidden=false;document.body.style.overflow="hidden";fit();};
 const group=(name,key,opts)=>`<span style="margin-left:12px">${name}</span>`+opts.map(([v,n])=>`<button aria-pressed="${String(state[key])===String(v)}" data-k="${key}" data-v="${v}">${n}</button>`).join("");
 function draw(){
-  document.getElementById("bar").innerHTML=group("交通","traffic",Object.entries(TRAFFIC).map(([k,v])=>[k,v[0]]))+group("ニュース","news",[[0,"1件目"],[2,"長い要約"]])+group("写真","photo",[["tall","縦長"],["wide","横長"]]);
-  document.getElementById("grid").innerHTML=PAGES.map(([p,n])=>`<section class="pair"><h2>${n}</h2>${[0,1].map(now=>`<h3>${now?"現在":"刷新案"}</h3>${["light","dark"].map(t=>`<div class="thumb" role="button" tabindex="0" aria-label="${n}を拡大" data-p="${p}" data-th="${t}" data-now="${now}">${screen(p,t,now)}</div>`).join("")}`).join("")}</section>`).join("");
+  const rows={weather:[["weather",0,"案A　曲線型"],["weatherSlot",0,"案B　スロット型"],["weather",1,"現在"]]};
+  document.getElementById("bar").innerHTML=group("気温の単位","unit",[["deg","すべて °"],["now","現在だけ ℃"],["all","すべて ℃"]])+group("交通","traffic",Object.entries(TRAFFIC).map(([k,v])=>[k,v[0]]))+group("ニュース","news",[[0,"1件目"],[2,"長い要約"]])+group("写真","photo",[["tall","縦長"],["wide","横長"]]);
+  document.getElementById("grid").innerHTML=PAGES.filter(([p])=>p!=="weatherSlot").map(([p,n])=>`<section class="pair"><h2>${n}</h2>${(rows[p]??[[p,0,"刷新案"],[p,1,"現在"]]).map(([id,now,label])=>`<h3>${label}</h3>${["light","dark"].map(t=>`<div class="thumb" role="button" tabindex="0" aria-label="${n}、${label}を拡大" data-p="${id}" data-th="${t}" data-now="${now}">${screen(id,t,now)}</div>`).join("")}`).join("")}</section>`).join("");
   fit();
 }
 document.getElementById("bar").onclick=e=>{const {k,v}=e.target.dataset;if(k){state[k]=k==="news"?Number(v):v;draw();}};
