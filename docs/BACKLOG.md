@@ -34,7 +34,6 @@ ODPT 側の「遅延」「見合わせ」の分類も、実際の障害時の文
 
 ## 未対応の問題
 
-- 生成が止まって古い JSON を返し続けても、画面では正常に見える。ヘッダーの更新時刻は取得に成功した時刻で、データの新しさ(`generatedAt`)ではない。`PRODUCT.md` の「嘘をつかない」に反するので優先する。
 - サーバーの死活監視がない。気づく手段は画面と `/healthz` だけである。
 - `index.html` が `lang="en"`、`title="temp-scaffold"` のまま。
 - `LoadingState`、`ErrorState`、`EmptyState`、`StaleBadge` の文言と、`dashboard.config.ts` の Widget の見出しに英語が残っている。

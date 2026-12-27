@@ -63,6 +63,12 @@ export type WidgetDefinition<TSettings = unknown, TData = unknown> = {
   dataSchema: ZodType<TData>;
   isEmpty: (data: TData) => boolean;
   detailDisplayMode?: DisplayMode;
+  // For data generated on the server: a successful fetch can still return an old file when generation has stopped,
+  // so the widget turns stale once the data itself is older than this.
+  freshness?: {
+    getGeneratedAt: (data: TData) => string | undefined;
+    maxAgeMinutes: number;
+  };
   // Date-dependent widgets refetch right after local midnight so "today" labels and forecasts roll over.
   refreshAtMidnight?: boolean;
 };
