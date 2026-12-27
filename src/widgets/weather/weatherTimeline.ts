@@ -26,9 +26,13 @@ export function getTimelineTimeValue(point: WeatherTimelinePoint) {
   return new Date(point.kind === "hourly" ? point.point.time : point.event.time).getTime();
 }
 
-export function getCurrentHourlyIndex(points: WeatherTimelinePoint[]) {
-  const now = Date.now();
-  const nextIndex = points.findIndex((point) => getTimelineTimeValue(point) >= now);
+// The forecast starts at midnight, so anything about "from now on" has to drop the hours already gone.
+export function getUpcomingHours(hourly: WeatherHourlyPoint[], now: Date) {
+  return hourly.filter((point) => new Date(point.time).getTime() >= now.getTime());
+}
+
+export function getCurrentHourlyIndex(points: WeatherTimelinePoint[], now: Date) {
+  const nextIndex = points.findIndex((point) => getTimelineTimeValue(point) >= now.getTime());
 
   if (nextIndex >= 0) {
     return nextIndex;
