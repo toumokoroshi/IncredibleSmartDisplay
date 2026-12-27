@@ -152,7 +152,7 @@ function linked(){
 // 5: 枠のない曲線。雨はカードの底にたまる水面
 function water(){
   const id="w"+ ++uid,{v,hi,lo}=SPOTS(),X=h=>6+h*41.8,Y=t=>246-(t-1)/9*64,W=p=>356-p*1.25,top=peak(),m=R.indexOf(top);
-  const P=[...T.map((t,i)=>[X(i),Y(t)])],Q=[[-20,W(R[0])],...R.map((p,i)=>[X(i),W(p)]),[1060,W(R[24])]];
+  const P=[...T.map((t,i)=>[X(i),Y(t)]),[X(25.4),Y(4)]],Q=[[-20,W(R[0])],...R.map((p,i)=>[X(i),W(p)]),[1060,W(R[24])]];
   return `<svg width="1024" height="356" viewBox="0 0 1024 356" role="img" aria-label="これから24時間の気温と降水確率"><defs>${ramp(id,Y(10),Y(1))}
     <linearGradient id="${id}r" x2="0" y2="1"><stop stop-color="var(--rain-bar)" stop-opacity=".95"/><stop offset="1" stop-color="var(--rain-bar)" stop-opacity=".45"/></linearGradient></defs>
   ${top?`<path d="M${Q[0]}${spline(Q)}V360H-20Z" fill="url(#${id}r)"/>`:""}
