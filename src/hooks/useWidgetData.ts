@@ -7,13 +7,15 @@ import { readWidgetCache, writeWidgetCache } from "../utils/cache";
 import { widgetQueryPolicy } from "../utils/queryPolicy";
 import { normalizeError } from "../utils/widgetError";
 import { getWidgetQueryKey } from "../utils/widgetQuery";
-import { resolveWidgetStatus } from "../utils/widgetStatus";
+import { isOlderThan, resolveWidgetStatus } from "../utils/widgetStatus";
+import { useNow } from "./useNow";
 
 export function useWidgetData(
   config: { id: string; type: string; refreshIntervalSec: number; settings?: unknown; settingsError?: string; unknownType?: boolean },
   definition?: AnyWidgetDefinition,
 ) {
   const { reportWidgetState } = useDashboardContext();
+  const now = useNow();
   const cache = useMemo(() => {
     const cacheRecord = readWidgetCache<unknown>(config.id);
     if (cacheRecord === null || definition === undefined) {
@@ -43,6 +45,10 @@ export function useWidgetData(
   const data = query.data ?? cache?.data;
   const isEmpty = data !== undefined && definition?.isEmpty(data) === true;
 
+  const freshness = definition?.freshness;
+  const isDataOutdated =
+    data !== undefined && freshness !== undefined && isOlderThan(freshness.getGeneratedAt(data), freshness.maxAgeMinutes, now);
+
   // Invalid settings disable the query, so it would stay pending forever. Treat them as a
   // non-retryable error for this widget only: show the cache as stale if there is one.
   const settingsError: WidgetError | undefined =
@@ -55,6 +61,7 @@ export function useWidgetData(
         : "stale"
       : resolveWidgetStatus({
           cache,
+          isDataOutdated,
           isError: query.isError,
           isFetched: query.isFetched,
           isFetching: query.isFetching,
@@ -63,8 +70,8 @@ export function useWidgetData(
         });
 
   useEffect(() => {
-    reportWidgetState(config.id, status, query.isSuccess ? new Date().toISOString() : undefined);
-  }, [config.id, query.isSuccess, reportWidgetState, status]);
+    reportWidgetState(config.id, status, query.dataUpdatedAt > 0 ? new Date(query.dataUpdatedAt).toISOString() : undefined);
+  }, [config.id, query.dataUpdatedAt, reportWidgetState, status]);
 
   return {
     data,

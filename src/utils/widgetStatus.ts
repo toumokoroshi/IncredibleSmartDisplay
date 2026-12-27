@@ -4,6 +4,7 @@ import type { WidgetStatus } from "../types/widget";
 
 export type WidgetStatusInput = {
   cache?: WidgetCacheRecord<unknown> | null;
+  isDataOutdated: boolean;
   isError: boolean;
   isFetched: boolean;
   isFetching: boolean;
@@ -13,6 +14,7 @@ export type WidgetStatusInput = {
 
 export function resolveWidgetStatus({
   cache,
+  isDataOutdated,
   isError,
   isFetched,
   isFetching,
@@ -39,6 +41,18 @@ export function resolveWidgetStatus({
     return "stale";
   }
 
+  if (isDataOutdated) {
+    return "stale";
+  }
+
   return "success";
+}
+
+export function isOlderThan(iso: string | undefined, maxAgeMinutes: number, now: Date) {
+  if (iso === undefined) {
+    return false;
+  }
+
+  return now.getTime() - new Date(iso).getTime() > maxAgeMinutes * 60 * 1000;
 }
 

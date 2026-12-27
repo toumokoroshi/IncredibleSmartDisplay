@@ -80,7 +80,7 @@ export function DashboardProvider({
     });
 
     if (nextLastSyncedAt) {
-      setLastSyncedAt((current) => (current === nextLastSyncedAt ? current : nextLastSyncedAt));
+      setLastSyncedAt((current) => (current !== undefined && current >= nextLastSyncedAt ? current : nextLastSyncedAt));
     }
   }, []);
 

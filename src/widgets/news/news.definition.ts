@@ -11,5 +11,10 @@ export const newsDefinition = {
   cacheTtlHours: 12,
   dataSchema: newsDataSchema,
   isEmpty: (data: NewsData) => data.items.length === 0,
+  // Generated and fetched every 30 minutes each, so healthy data stays under about 60 minutes old.
+  freshness: {
+    getGeneratedAt: (data: NewsData) => data.generatedAt,
+    maxAgeMinutes: 90,
+  },
   detailDisplayMode: "news",
 } as const;
