@@ -3,6 +3,7 @@ import { useMemo } from "react";
 import { validateDashboardConfig } from "../config/validateConfig";
 import { ErrorBoundary } from "../components/ErrorBoundary";
 import { HeaderBar } from "../components/HeaderBar";
+import { HomeHeader } from "../components/HomeHeader";
 import { UnknownWidget } from "../components/UnknownWidget";
 import { useDashboardContext } from "../contexts/DashboardContext";
 import { useAutoReload } from "../hooks/useAutoReload";
@@ -31,6 +32,7 @@ export function DashboardShell() {
     [widgets],
   );
   const highlightedType = resolveHighlightedType(displayMode);
+  const isHome = highlightedType === null;
   const visibleWidgets = highlightedType === null ? widgets : widgets.filter((widget) => widget.type === highlightedType);
   useAutoReload(dashboardConfig.app.autoReload);
   useColorScheme(dashboardConfig.app.colorScheme);
@@ -42,19 +44,25 @@ export function DashboardShell() {
   };
 
   return (
-    <main className="min-h-screen overflow-hidden bg-app p-4 text-ink">
-      <section className="dashboard-grid mx-auto grid h-[calc(100vh-2rem)] max-w-[1600px] gap-3">
-        <HeaderBar
-          isDetailMode={displayMode !== "home"}
-          locationName={dashboardConfig.app.locationName}
-          onHomeClick={() => executeCommand({ type: "SET_DISPLAY_MODE", mode: "home" })}
-          onRefreshClick={refreshVisibleWidgets}
-          status={headerStatus}
-        />
+    <main className="min-h-screen overflow-hidden bg-app text-ink">
+      <section className={`dashboard-grid mx-auto ${isHome ? "is-home" : "is-detail"}`}>
+        {isHome ? (
+          <HomeHeader onRefreshClick={refreshVisibleWidgets} status={headerStatus} />
+        ) : (
+          <HeaderBar
+            locationName={dashboardConfig.app.locationName}
+            onHomeClick={() => executeCommand({ type: "SET_DISPLAY_MODE", mode: "home" })}
+            onRefreshClick={refreshVisibleWidgets}
+            status={headerStatus}
+          />
+        )}
         {visibleWidgets.map((widget) => (
-          <ErrorBoundary key={widget.id}>
-            <WidgetSlot widget={widget} isHighlighted={highlightedType === widget.type} />
-          </ErrorBoundary>
+          // The slot sits outside the boundary so a crashed widget still fails inside its own area.
+          <div key={widget.id} className={`widget-slot widget-touch-wrapper min-h-0 min-w-0 widget-${widget.type} ${highlightedType === widget.type ? "is-detail" : ""}`}>
+            <ErrorBoundary>
+              <WidgetSlot widget={widget} isHighlighted={highlightedType === widget.type} />
+            </ErrorBoundary>
+          </div>
         ))}
       </section>
     </main>
@@ -103,17 +111,9 @@ function RegisteredWidgetSlot({
 }) {
   const { data, error, isEmpty, status } = useWidgetData(widget, definition);
   const Component = definition.component;
-  const className = [
-    "widget-slot widget-touch-wrapper min-h-0",
-    `widget-${widget.type}`,
-    isHighlighted ? "is-detail" : "",
-    canOpenDetail ? "can-open-detail" : "",
-  ]
-    .filter(Boolean)
-    .join(" ");
 
   return (
-    <div className={className}>
+    <>
       {/* Quick-look card taps are reserved for opening detail. Per-widget actions should live in detail views so future controls do not compete with card navigation. */}
       {canOpenDetail ? <button type="button" className="widget-detail-touch-target" aria-label={`${widget.title} detail`} onClick={onOpenDetail} /> : null}
       <Component
@@ -124,6 +124,6 @@ function RegisteredWidgetSlot({
         isEmpty={isEmpty}
         status={status}
       />
-    </div>
+    </>
   );
 }

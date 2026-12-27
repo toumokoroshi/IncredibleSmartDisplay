@@ -38,16 +38,16 @@ describe("StocksWidget", () => {
     const error: WidgetError = { code: "UNKNOWN_ERROR", message: "service unavailable", retryable: true };
     const { rerender } = render(<StocksWidget config={config} isEmpty={false} isHighlighted={false} status="loading" />);
 
-    expect(screen.getByText("Loading...")).toBeInTheDocument();
+    expect(screen.getByText("読み込み中")).toBeInTheDocument();
 
     rerender(<StocksWidget config={config} error={error} isEmpty={false} isHighlighted={false} status="error" />);
     expect(screen.getByText("service unavailable")).toBeInTheDocument();
 
     rerender(<StocksWidget config={config} data={{ items: [] }} isEmpty isHighlighted={false} status="success" />);
-    expect(screen.getByText("No data available.")).toBeInTheDocument();
+    expect(screen.getByText("表示できるデータがありません")).toBeInTheDocument();
 
     rerender(<StocksWidget config={config} data={mockStocksData} isEmpty={false} isHighlighted status="stale" />);
-    expect(screen.getByText("Stale")).toBeInTheDocument();
+    expect(screen.getByText("更新遅延")).toBeInTheDocument();
   });
 
   it("uses a placeholder for missing change percentages", () => {

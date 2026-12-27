@@ -26,11 +26,10 @@ const data: PetPhotoData = {
 };
 
 describe("PetPhotoWidget", () => {
-  it("renders the quick look photo and total count", () => {
+  it("shows only the photo on the home screen", () => {
     const { container } = render(<PetPhotoWidget config={config} data={data} isEmpty={false} isHighlighted={false} status="success" />);
 
-    expect(screen.getByText("今日のぐり")).toBeInTheDocument();
-    expect(screen.getByText("42枚")).toBeInTheDocument();
+    expect(screen.queryByText("今日のぐり")).not.toBeInTheDocument();
     expect(container.querySelector("img")).toHaveAttribute("src", "/pets/photo-1.jpg");
   });
 
@@ -45,15 +44,15 @@ describe("PetPhotoWidget", () => {
     const error: WidgetError = { code: "DATA_INVALID", message: "manifest invalid", retryable: false };
     const { rerender } = render(<PetPhotoWidget config={config} isEmpty={false} isHighlighted={false} status="loading" />);
 
-    expect(screen.getByText("Loading...")).toBeInTheDocument();
+    expect(screen.getByText("読み込み中")).toBeInTheDocument();
 
     rerender(<PetPhotoWidget config={config} error={error} isEmpty={false} isHighlighted={false} status="error" />);
     expect(screen.getByText("manifest invalid")).toBeInTheDocument();
 
     rerender(<PetPhotoWidget config={config} data={{ selectedForPeriod: "2026-05-20-am", totalPhotos: 0 }} isEmpty isHighlighted={false} status="success" />);
-    expect(screen.getByText("No data available.")).toBeInTheDocument();
+    expect(screen.getByText("表示できるデータがありません")).toBeInTheDocument();
 
     rerender(<PetPhotoWidget config={config} data={data} isEmpty={false} isHighlighted={false} status="stale" />);
-    expect(screen.getByText("Stale")).toBeInTheDocument();
+    expect(screen.getByText("更新遅延")).toBeInTheDocument();
   });
 });

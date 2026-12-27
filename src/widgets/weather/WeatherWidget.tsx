@@ -5,23 +5,23 @@ import { MaterialSymbolIcon } from "../../components/MaterialSymbolIcon";
 import { WidgetFrame } from "../../components/WidgetFrame";
 import { useNow } from "../../hooks/useNow";
 import type { WidgetProps } from "../../types/widget";
-import { resolvePublicAssetPath } from "../../utils/publicAssetPath";
-import type { WeatherDailySummary, WeatherData, WeatherDisplayCondition, WeatherHourlyPoint, WeatherModifier, WeatherSettings, WeatherSunEventPoint, WeatherTimelinePoint } from "./types";
-import { formatConditionLabel, getDisplayCondition, getKindLabel, getMeteoconsIconName, getModifierLabel, unavailableCondition } from "./weatherConditionDisplay";
+import type { WeatherDailySummary, WeatherData, WeatherHourlyPoint, WeatherSettings, WeatherSunEventPoint, WeatherTimelinePoint } from "./types";
+import { formatConditionLabel, getDisplayCondition, unavailableCondition } from "./weatherConditionDisplay";
+import { WeatherConditionIcon, WeatherIconImage } from "./WeatherConditionIcon";
 import { getDailySummaries } from "./weatherDaily";
-import { formatHour, formatMeters, formatMetersPerSecond, formatPercent, formatPrecipitation, formatTemp, formatTimelineTime, formatWindDirection, getSunEventLabel } from "./weatherFormatters";
+import { formatMeters, formatMetersPerSecond, formatPercent, formatPrecipitation, formatTemp, formatTimelineTime, formatWindDirection, getSunEventLabel } from "./weatherFormatters";
 import { getDailyJudgementSummary, getDailyWeatherNote, getHourlyWeatherNote } from "./weatherInsights";
+import { WeatherHome } from "./WeatherHome";
 import { buildWeatherTimeline, getCurrentHourlyIndex, getDayMarkerIndexes, getTimelineKey, getUpcomingHours } from "./weatherTimeline";
 
-// Only the single large "now" icon animates. Many animated icons at once (the hourly table) repaint every frame and
-// make scrolling janky on the kiosk tablet. Both variants are built by scripts/build-meteocons.mjs.
-const animatedMeteoconsBaseUrl = resolvePublicAssetPath("icons/meteocons/animated");
-const staticMeteoconsBaseUrl = resolvePublicAssetPath("icons/meteocons/static");
-
 export function WeatherWidget({ config, data, error, isEmpty, isHighlighted, status }: WidgetProps<WeatherSettings, WeatherData>) {
+  if (!isHighlighted) {
+    return <WeatherHome config={config} data={data} error={error} isEmpty={isEmpty} status={status} />;
+  }
+
   return (
     <WidgetFrame
-      cardClassName={`flex flex-col ${isHighlighted ? "ring-2 ring-accent-strong/60" : ""}`}
+      cardClassName="flex flex-col"
       error={error}
       hasData={data !== undefined}
       icon={<MaterialSymbolIcon name="partly_cloudy_day" />}
@@ -29,20 +29,8 @@ export function WeatherWidget({ config, data, error, isEmpty, isHighlighted, sta
       status={status}
       title={config.title}
     >
-      {data ? (isHighlighted ? <WeatherDetail data={data} /> : <WeatherQuickLook data={data} />) : null}
+      {data ? <WeatherDetail data={data} /> : null}
     </WidgetFrame>
-  );
-}
-
-function WeatherQuickLook({ data }: { data: WeatherData }) {
-  const now = useNow();
-
-  return (
-    <div className="mt-4 grid min-h-0 flex-1 content-between gap-3 overflow-hidden" style={{ gridTemplateRows: "236fr 185fr 189fr" }}>
-      <NowWeatherSummary data={data} iconSize={242} tempClassName="text-[3.75rem]" />
-      <DailyWeatherSummary judgementHourly={data.hourlyForecast} showSummary summary={getDailySummaries(data)[0]} />
-      <NextHoursStrip hourly={getUpcomingHours(data.hourlyForecast ?? [], now)} iconSize={91} />
-    </div>
   );
 }
 
@@ -58,7 +46,7 @@ function WeatherDetail({ data }: { data: WeatherData }) {
         <WeatherDetailNow data={data} />
         <div className="widget-detail-secondary weather-detail-daily-stack grid min-h-0 grid-rows-2 gap-3 overflow-hidden">
           {daily.map((summary, index) => (
-            <DailyWeatherSummary detail judgementHourly={hourly} key={summary.label} note={getDailyWeatherNote(summary, index === 0 ? "today" : "tomorrow")} showSummary summary={summary} />
+            <DailyWeatherSummary hourly={hourly} key={summary.label} note={getDailyWeatherNote(summary, index === 0 ? "today" : "tomorrow")} summary={summary} />
           ))}
         </div>
       </div>
@@ -94,115 +82,51 @@ function WeatherDetailNow({ data }: { data: WeatherData }) {
   );
 }
 
-function NowWeatherSummary({
-  data,
-  iconClassName = "",
-  iconSize,
-  compact = false,
-  showApparent = false,
-  tempClassName,
-}: {
-  compact?: boolean;
-  data: WeatherData;
-  iconClassName?: string;
-  iconSize: number;
-  showApparent?: boolean;
-  tempClassName: string;
-}) {
-  const condition = getDisplayCondition(data);
+function DailyWeatherSummary({ hourly, note, summary }: { hourly: WeatherHourlyPoint[]; note: string; summary: WeatherDailySummary }) {
+  const condition = summary.condition ?? unavailableCondition;
+  const summaryText = getDailyJudgementSummary(summary, hourly);
 
   return (
-    <div className={`${compact ? "flex justify-between" : "grid"} h-full min-h-0 items-center gap-5 overflow-hidden`} style={compact ? undefined : { gridTemplateColumns: `minmax(0, 1fr) ${iconSize}px` }}>
-      <div className="min-w-0">
-        <p className={`${compact ? "text-xs" : "text-sm"} uppercase tracking-[0.18em] text-ink-muted`}>現在</p>
-        <p className={`${compact ? "mt-0 text-lg" : "mt-1 text-[1.625rem]"} text-ink`}>{data.locationName}</p>
-        <div className={`${compact ? "mt-2 flex items-end gap-5" : "mt-1.5"}`}>
-          <p className={`font-semibold leading-none text-ink ${tempClassName}`}>{formatTemp(data.currentTempC)}</p>
-        </div>
-        <p className={`${compact ? "mt-1 text-lg" : "mt-1.5 text-[1.375rem]"} text-ink`}>{formatConditionLabel(condition)}</p>
-        <div className={`${compact ? "mt-2 flex flex-wrap gap-x-4 gap-y-1" : "mt-2 grid max-w-[21.25rem] grid-cols-[repeat(2,minmax(132px,1fr))] gap-2"}`}>
-          {!compact ? <InlineWeatherStat chip icon={<Droplets size={15} />} label="湿度" value={formatPercent(data.humidityPercent)} /> : null}
-          {!compact ? <InlineWeatherStat chip icon={<WindDirectionIcon degrees={data.windDirectionDeg} size={15} />} label="風" value={formatMetersPerSecond(data.windSpeedKph)} /> : null}
-          {compact ? <InlineWeatherStat icon={<Droplets size={15} />} label="湿度" value={formatPercent(data.humidityPercent)} /> : null}
-          {compact ? <InlineWeatherStat icon={<WindDirectionIcon degrees={data.windDirectionDeg} size={15} />} label="風" value={formatMetersPerSecond(data.windSpeedKph)} /> : null}
-          {showApparent ? <InlineWeatherStat icon={<span className="text-sm leading-none">{"\u2197"}</span>} label="体感" value={formatTemp(data.apparentTempC)} /> : null}
-        </div>
-        <WeatherModifierBadges modifiers={condition.modifiers} />
-      </div>
-      <div className={`weather-hero-icon grid shrink-0 place-items-center p-1 ${iconClassName}`}>
-        <WeatherConditionIcon animated condition={condition} size={iconSize} />
-      </div>
-    </div>
-  );
-}
-
-function DailyWeatherSummary({
-  compact = false,
-  detail = false,
-  judgementHourly = [],
-  note = "",
-  showApparent = false,
-  showSummary = false,
-  summary,
-}: {
-  compact?: boolean;
-  detail?: boolean;
-  judgementHourly?: WeatherHourlyPoint[];
-  note?: string;
-  showApparent?: boolean;
-  showSummary?: boolean;
-  summary?: WeatherDailySummary;
-}) {
-  const condition = summary?.condition ?? unavailableCondition;
-  const summaryText = showSummary ? getDailyJudgementSummary(summary, judgementHourly) : "";
-
-  return (
-    <div className={`${detail ? "widget-detail-card weather-detail-daily px-3 py-2.5" : compact ? "px-3 py-2" : "px-4 py-2.5"} weather-metric h-full min-h-0 overflow-hidden rounded-lg border border-line bg-surface-sunken`}>
-      <div className={`grid h-full min-h-0 items-center ${compact ? "grid-cols-[auto_1fr] gap-2" : detail ? "grid-cols-[96px_minmax(0,1fr)] gap-3" : "grid-cols-[132px_minmax(0,1fr)] gap-3.5"}`}>
+    <div className="widget-detail-card weather-detail-daily weather-metric h-full min-h-0 overflow-hidden rounded-lg border border-line bg-surface-sunken px-3 py-2.5">
+      <div className="grid h-full min-h-0 grid-cols-[96px_minmax(0,1fr)] items-center gap-3">
         <div className="-ml-2">
-          <WeatherConditionIcon condition={condition} size={compact ? 82 : detail ? 96 : 162} />
+          <WeatherConditionIcon condition={condition} size={96} />
         </div>
         <div className="min-w-0">
-          <div className={`${compact ? "flex min-w-0 items-baseline gap-3" : "grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-3"}`}>
+          <div className="grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-3">
             <div className="min-w-0">
-              <p className={`${compact ? "text-xs" : "text-sm"} shrink-0 uppercase tracking-[0.18em] text-ink-muted`}>{summary?.label ?? "今日"}</p>
-              <p className={`${compact ? "text-base" : "text-[1.375rem]"} truncate font-semibold leading-tight text-ink`}>{formatConditionLabel(condition)}</p>
+              <p className="shrink-0 text-sm uppercase tracking-[0.18em] text-ink-muted">{summary.label}</p>
+              <p className="truncate text-[1.375rem] font-semibold leading-tight text-ink">{formatConditionLabel(condition)}</p>
             </div>
-            {!compact ? (
-              <p className="whitespace-nowrap text-[1.375rem] font-semibold text-ink-muted">
-                <span className="text-temp-high">{formatTemp(summary?.highTempC)}</span>
-                <span className="mx-1 text-ink-muted">/</span>
-                <span className="text-temp-low">{formatTemp(summary?.lowTempC)}</span>
-              </p>
-            ) : null}
+            <p className="whitespace-nowrap text-[1.375rem] font-semibold text-ink-muted">
+              <span className="text-temp-high">{formatTemp(summary.highTempC)}</span>
+              <span className="mx-1 text-ink-muted">/</span>
+              <span className="text-temp-low">{formatTemp(summary.lowTempC)}</span>
+            </p>
           </div>
-          {compact ? <p className="mt-1 text-base font-semibold text-ink-muted">
-            <span className="text-temp-high">{formatTemp(summary?.highTempC)}</span>
-            <span className="mx-1 text-ink-muted">/</span>
-            <span className="text-temp-low">{formatTemp(summary?.lowTempC)}</span>
-          </p> : null}
-          {summaryText ? <p className={`${compact ? "mt-1 truncate text-sm" : detail ? "mt-1 truncate text-sm" : "mt-1 text-base"} font-semibold leading-tight text-ink-muted`}>{summaryText}</p> : null}
-          <div className={`${compact ? "mt-2 flex flex-wrap gap-1.5" : detail ? "mt-2 grid grid-cols-3 gap-2" : "mt-2 grid grid-cols-3 gap-2.5"}`}>
-            <QuickStatChip compact={compact} dense={detail} icon={<Umbrella size={15} />} label="降水" value={formatPercent(summary?.precipitationProbabilityPercent)} />
-            <QuickStatChip compact={compact} dense={detail} icon={<WindDirectionIcon degrees={summary?.windDirectionDeg} size={15} />} label="風" value={formatMetersPerSecond(summary?.maxWindSpeedKph)} />
-            <QuickStatChip compact={compact} dense={detail} icon={<Droplets size={15} />} label="湿度" value={formatPercent(summary?.humidityPercent)} />
-            {showApparent ? <QuickStatChip compact={compact} dense={detail} icon={<span className="text-sm leading-none">{"\u2197"}</span>} label="体感" value={`${formatTemp(summary?.apparentHighTempC)} / ${formatTemp(summary?.apparentLowTempC)}`} /> : null}
+          {summaryText ? <p className="mt-1 truncate text-sm font-semibold leading-tight text-ink-muted">{summaryText}</p> : null}
+          <div className="mt-2 grid grid-cols-3 gap-2">
+            <DailyStat icon={<Umbrella size={15} />} label="降水" value={formatPercent(summary.precipitationProbabilityPercent)} />
+            <DailyStat icon={<WindDirectionIcon degrees={summary.windDirectionDeg} size={15} />} label="風" value={formatMetersPerSecond(summary.maxWindSpeedKph)} />
+            <DailyStat icon={<Droplets size={15} />} label="湿度" value={formatPercent(summary.humidityPercent)} />
           </div>
-          {detail && note ? <WeatherNote className="mt-2" text={note} /> : null}
+          {note ? <WeatherNote className="mt-2" text={note} /> : null}
         </div>
       </div>
     </div>
   );
 }
 
-function InlineWeatherStat({ chip = false, icon, label, value }: { chip?: boolean; icon: ReactNode; label: string; value: string }) {
+function DailyStat({ icon, label, value }: { icon: ReactNode; label: string; value: string }) {
   return (
-    <div className={`${chip ? "min-h-12 min-w-0 rounded-lg bg-control px-3 py-[7px]" : ""} inline-flex items-center gap-1.5 text-base font-semibold text-ink`}>
-      <span className="grid h-[26px] w-[26px] place-items-center rounded-full bg-control text-accent shadow-sm">{icon}</span>
-      <span className="min-w-0">
-        <span className="mr-1 text-xs uppercase leading-none tracking-[0.1em] text-ink-muted">{label}</span>
-        <span className="whitespace-nowrap text-[17px] leading-none">{value}</span>
-      </span>
+    <div className="min-w-0 rounded-lg bg-control px-2 py-1">
+      <div className="flex items-center gap-1.5">
+        <span className="grid h-5 w-5 place-items-center rounded-full bg-surface-raised text-accent shadow-sm">{icon}</span>
+        <span className="min-w-0">
+          <span className="block text-[0.62rem] uppercase tracking-[0.1em] text-ink-muted">{label}</span>
+          <span className="block whitespace-nowrap text-[0.95rem] font-semibold leading-tight text-ink">{value}</span>
+        </span>
+      </div>
     </div>
   );
 }
@@ -215,53 +139,6 @@ function DetailWeatherStat({ icon, label, value }: { icon: ReactNode; label: str
         <span className="block text-[11px] uppercase leading-none tracking-[0.1em] text-ink-muted">{label}</span>
         <span className="mt-1 block truncate text-[23px] font-semibold leading-none text-ink">{value}</span>
       </span>
-    </div>
-  );
-}
-
-function QuickStatChip({ compact = false, dense = false, icon, label, value }: { compact?: boolean; dense?: boolean; icon: ReactNode; label: string; value: string }) {
-  return (
-    <div className={`${compact ? "min-w-[6.2rem] rounded-full px-2.5 py-1.5" : dense ? "min-w-0 rounded-lg px-2 py-1" : "min-w-0 rounded-lg px-2.5 py-1.5"} bg-control`}>
-      <div className={`${dense ? "gap-1.5" : "gap-2"} flex items-center`}>
-        <span className={`${compact || dense ? "h-5 w-5" : "h-6 w-6"} grid place-items-center rounded-full bg-surface-raised text-accent shadow-sm`}>{icon}</span>
-        <span className="min-w-0">
-          <span className={`${compact || dense ? "text-[0.62rem]" : "text-[13px]"} block uppercase tracking-[0.1em] text-ink-muted`}>{label}</span>
-          <span className={`${compact ? "text-sm" : dense ? "text-[0.95rem]" : "text-lg"} block whitespace-nowrap font-semibold leading-tight text-ink`}>{value}</span>
-        </span>
-      </div>
-    </div>
-  );
-}
-
-function NextHoursStrip({ hourly, iconSize = 34 }: { hourly: WeatherHourlyPoint[]; iconSize?: number }) {
-  const points = hourly.slice(0, 6);
-
-  if (points.length === 0) {
-    return null;
-  }
-
-  return (
-    <div className="weather-metric h-full min-h-0 overflow-hidden rounded-lg border border-line bg-surface-sunken px-4 py-2">
-      <div className="flex items-center justify-between">
-        <p className="text-base uppercase tracking-[0.18em] text-ink-muted">次の時間帯</p>
-        <p className="text-base font-medium text-ink-muted">降水・気温</p>
-      </div>
-      <div className="mt-1.5 grid grid-cols-6 gap-2">
-        {points.map((point) => {
-          const pointCondition = point.condition ?? unavailableCondition;
-
-          return (
-            <div key={point.time} className="grid min-w-0 justify-items-center rounded-md bg-surface-sunken0 px-2 py-1 text-center text-[15px] leading-tight">
-              <p className="text-xs font-medium text-ink-muted">{formatHour(point.time)}</p>
-              <div className="flex justify-center">
-                <WeatherConditionIcon condition={pointCondition} size={iconSize} />
-              </div>
-              <p className="mt-0.5 text-[15px] font-semibold text-ink">{formatTemp(point.tempC)}</p>
-              <p className="text-xs text-rain">{formatPercent(point.precipitationProbabilityPercent)}</p>
-            </div>
-          );
-        })}
-      </div>
     </div>
   );
 }
@@ -370,63 +247,4 @@ function SunEventIcon({ event, size }: { event: WeatherSunEventPoint["event"]; s
 
 function WindDirectionIcon({ degrees, size }: { degrees?: number; size: number }) {
   return <Navigation size={size} style={{ transform: `rotate(${degrees ?? 0}deg)` }} />;
-}
-
-function WeatherConditionIcon({ animated = false, condition, size }: { animated?: boolean; condition: WeatherDisplayCondition; size: number }) {
-  const primaryIconName = getMeteoconsIconName(condition.kind, condition.isDaytime);
-  const secondaryKind = condition.secondaryKind;
-  const secondaryIconName = secondaryKind ? getMeteoconsIconName(secondaryKind, condition.isDaytime) : undefined;
-
-  if (condition.transition === "stable" || secondaryKind === undefined || !secondaryIconName) {
-    return <WeatherIconImage animated={animated} iconName={primaryIconName} label={condition.label} size={size} />;
-  }
-
-  if (condition.transition === "then") {
-    return (
-      <div className="flex items-center gap-1" aria-label={formatConditionLabel(condition)}>
-        <WeatherIconImage animated={animated} iconName={primaryIconName} label={condition.label} size={Math.round(size * 0.7)} />
-        <span className="text-xl font-semibold text-ink-muted">-&gt;</span>
-        <WeatherIconImage animated={animated} iconName={secondaryIconName} label={getKindLabel(secondaryKind)} size={Math.round(size * 0.7)} />
-      </div>
-    );
-  }
-
-  return (
-    <div className="relative" aria-label={formatConditionLabel(condition)}>
-      <WeatherIconImage animated={animated} iconName={primaryIconName} label={condition.label} size={size} />
-      <div className="absolute -bottom-1 -right-2 rounded-full bg-surface-raised/90 p-1 shadow-sm">
-        <WeatherIconImage animated={animated} iconName={secondaryIconName} label={getKindLabel(secondaryKind)} size={Math.round(size * 0.44)} />
-      </div>
-    </div>
-  );
-}
-
-function WeatherIconImage({ animated = false, iconName, label, size }: { animated?: boolean; iconName: string; label: string; size: number }) {
-  // The drop shadow is a filter; keep it off the static icons so the many small ones stay cheap to paint.
-  return (
-    <img
-      alt={label}
-      className={animated ? "drop-shadow-[0_8px_10px_rgba(15,23,42,0.14)]" : undefined}
-      height={size}
-      src={`${animated ? animatedMeteoconsBaseUrl : staticMeteoconsBaseUrl}/${iconName}.svg`}
-      style={{ height: size, width: size }}
-      width={size}
-    />
-  );
-}
-
-function WeatherModifierBadges({ modifiers }: { modifiers: WeatherModifier[] }) {
-  if (modifiers.length === 0) {
-    return null;
-  }
-
-  return (
-    <div className="mt-3 flex flex-wrap gap-2">
-      {modifiers.map((modifier) => (
-        <span key={modifier} className="rounded-full bg-accent-soft px-3 py-1 text-sm font-medium text-accent">
-          {getModifierLabel(modifier)}
-        </span>
-      ))}
-    </div>
-  );
 }

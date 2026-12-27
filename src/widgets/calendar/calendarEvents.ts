@@ -1,4 +1,4 @@
-import { addDays, formatTimeLabel, isSameDay, startOfDay } from "../../utils/date";
+import { addDays, formatTimeLabel, isSameDay } from "../../utils/date";
 import type { CalendarData } from "./types";
 
 export type CalendarEvent = CalendarData["items"][number];
@@ -48,9 +48,4 @@ export function getMonthDays(anchor: Date) {
   const mondayOffset = (firstOfMonth.getDay() + 6) % 7;
   const firstVisibleDay = addDays(firstOfMonth, -mondayOffset);
   return Array.from({ length: 35 }, (_, index) => addDays(firstVisibleDay, index));
-}
-
-export function getWeekDays(anchor: Date) {
-  const firstVisibleDay = addDays(startOfDay(anchor), -anchor.getDay());
-  return Array.from({ length: 7 }, (_, index) => addDays(firstVisibleDay, index));
 }

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { formatEventTime, formatRelativeStart, getEventsForDay, getMonthDays, getNextEvent, getWeekDays } from "./calendarEvents";
+import { formatEventTime, formatRelativeStart, getEventsForDay, getMonthDays, getNextEvent } from "./calendarEvents";
 import type { CalendarEvent } from "./calendarEvents";
 
 function event(overrides: Partial<CalendarEvent>): CalendarEvent {
@@ -78,16 +78,6 @@ describe("getNextEvent", () => {
     const now = new Date("2026-05-19T08:00:00+09:00");
     const items = [event({ id: "later", startsAt: "2026-05-19T12:00:00+09:00" }), event({ id: "sooner", startsAt: "2026-05-19T09:00:00+09:00" })];
     expect(getNextEvent(items, now)?.id).toBe("sooner");
-  });
-});
-
-describe("getWeekDays", () => {
-  it("returns 7 days starting from Sunday of the anchor's week", () => {
-    const days = getWeekDays(new Date("2026-05-19T12:00:00+09:00"));
-    expect(days).toHaveLength(7);
-    expect(days[0].getDay()).toBe(0);
-    expect(days[0].getDate()).toBe(17);
-    expect(days[6].getDate()).toBe(23);
   });
 });
 

@@ -3,8 +3,8 @@ import { useState } from "react";
 import { MaterialSymbolIcon } from "../../components/MaterialSymbolIcon";
 import { WidgetFrame } from "../../components/WidgetFrame";
 import { useNow } from "../../hooks/useNow";
-import { addDays, formatMonthTitle, formatShortWeekdayLabel, getDaysInMonth, isSameDay, startOfDay } from "../../utils/date";
-import { formatEventTime, formatRelativeStart, getEventsForDay, getMonthDays, getNextEvent, getWeekDays } from "./calendarEvents";
+import { addDays, formatMonthTitle, formatShortWeekdayLabel, getDaysInMonth, isSameDay, shortWeekdayLabels, startOfDay } from "../../utils/date";
+import { formatEventTime, formatRelativeStart, getEventsForDay, getMonthDays, getNextEvent } from "./calendarEvents";
 import type { CalendarEvent } from "./calendarEvents";
 import type { WidgetProps } from "../../types/widget";
 import type { CalendarData, CalendarSettings } from "./types";
@@ -13,10 +13,6 @@ type CalendarViewMode = "week" | "month";
 
 function formatDayName(date: Date) {
   return formatShortWeekdayLabel(date);
-}
-
-function formatLongDayName(date: Date) {
-  return `${formatShortWeekdayLabel(date)}曜日`;
 }
 
 function formatDayNumber(date: Date) {
@@ -31,9 +27,17 @@ export function CalendarWidget({ config, data, error, isEmpty, isHighlighted, st
   const [viewMode, setViewMode] = useState<CalendarViewMode>("week");
   const now = useNow();
 
+  if (!isHighlighted) {
+    return (
+      <WidgetFrame cardPaddingClassName="p-0" error={error} hasData={data !== undefined} isEmpty={isEmpty} showHeading={false} status={status} title={config.title}>
+        <CalendarHome now={now} />
+      </WidgetFrame>
+    );
+  }
+
   return (
     <WidgetFrame
-      cardClassName={`flex flex-col ${isHighlighted ? "ring-2 ring-accent-strong/60" : ""}`}
+      cardClassName="flex flex-col"
       error={error}
       hasData={data !== undefined}
       headerRowClassName="flex items-start justify-between gap-3"
@@ -44,78 +48,32 @@ export function CalendarWidget({ config, data, error, isEmpty, isHighlighted, st
       title={config.title}
       titleClassName="truncate text-lg uppercase tracking-[0.2em] text-ink-muted"
     >
-      {data ? (isHighlighted ? <CalendarDetail data={data} now={now} viewMode={viewMode} onViewModeChange={setViewMode} /> : <CalendarQuickLook data={data} now={now} />) : null}
+      {data ? <CalendarDetail data={data} now={now} viewMode={viewMode} onViewModeChange={setViewMode} /> : null}
     </WidgetFrame>
   );
 }
 
-function CalendarQuickLook({ data, now }: { data: CalendarData; now: Date }) {
-  const nextEvent = getNextEvent(data.items, now);
-  const upcoming = data.items
-    .filter((item) => nextEvent === undefined || item.id !== nextEvent.id)
-    .filter((item) => item.isAllDay || new Date(item.startsAt).getTime() >= now.getTime())
-    .sort((left, right) => new Date(left.startsAt).getTime() - new Date(right.startsAt).getTime())
-    .slice(0, 2);
-
-  if (!nextEvent) {
-    return <LocalDateQuickLook now={now} />;
-  }
+function CalendarHome({ now }: { now: Date }) {
+  const leadingBlanks = new Date(now.getFullYear(), now.getMonth(), 1).getDay();
+  const today = now.getDate();
 
   return (
-    <div className="mt-4 grid min-h-0 flex-1 grid-rows-[minmax(0,1fr)_auto] gap-3">
-      <section className="grid min-h-0 content-center overflow-hidden rounded-lg border border-line bg-surface-sunken px-4 py-4">
-        <p className="text-sm font-bold uppercase tracking-[0.16em] text-ink-muted">次の予定</p>
-        <p className="mt-2 text-[42px] font-bold leading-none text-accent">{formatEventTime(nextEvent)}</p>
-        <p className="mt-3 line-clamp-2 text-[25px] font-semibold leading-tight text-ink">{nextEvent.title}</p>
-        <p className="mt-2 truncate text-base font-semibold text-ink-muted">{`${formatRelativeStart(nextEvent, now)}${nextEvent.calendarName ? ` ・ ${nextEvent.calendarName}` : ""}`}</p>
-      </section>
-      {upcoming.length > 0 ? (
-        <div className="grid grid-cols-2 gap-2">
-          {upcoming.map((item) => (
-            <section key={item.id} className="min-w-0 rounded-lg bg-control px-3 py-2">
-              <time className="text-sm font-bold text-accent">{formatEventTime(item)}</time>
-              <p className="mt-1 truncate text-base font-semibold text-ink-soft">{item.title}</p>
-            </section>
-          ))}
-        </div>
-      ) : null}
-    </div>
-  );
-}
+    <div className="calendar-home grid h-full grid-cols-7 items-center justify-items-center px-[22px] py-5 text-[25px] leading-none" style={{ gridAutoRows: "1fr" }} role="group" aria-label={formatMonthTitle(now)}>
+      {shortWeekdayLabels.map((label) => (
+        <span key={label} className="text-[19px] text-ink-muted">
+          {label}
+        </span>
+      ))}
+      {Array.from({ length: getDaysInMonth(now) }, (_, index) => {
+        const day = index + 1;
+        const tone = day === today ? "h-12 w-12 bg-accent font-semibold text-on-accent" : day < today ? "text-ink-muted" : "text-ink";
 
-function LocalDateQuickLook({ now }: { now: Date }) {
-  const tomorrow = addDays(now, 1);
-  const weekDays = getWeekDays(now);
-  const daysInMonth = getDaysInMonth(now);
-  const dayOfMonth = now.getDate();
-  const daysLeft = daysInMonth - dayOfMonth;
-
-  return (
-    <div className="mt-4 grid min-h-0 flex-1 grid-rows-[auto_auto_minmax(0,1fr)] gap-3">
-      <section className="grid content-start overflow-hidden rounded-lg border border-line bg-surface-sunken px-4 py-4">
-        <p className="text-sm font-bold uppercase tracking-[0.16em] text-ink-muted">今日</p>
-        <p className="mt-2 text-[36px] font-bold leading-none text-accent">{formatShortDate(now)}</p>
-        <p className="mt-2 truncate text-[22px] font-semibold leading-tight text-ink">{formatLongDayName(now)}</p>
-        <p className="mt-2 truncate text-base font-semibold text-ink-muted">{`明日: ${formatShortDate(tomorrow)}(${formatDayName(tomorrow)})`}</p>
-      </section>
-      <div className="grid grid-cols-7 gap-1.5">
-        {weekDays.map((day) => (
-          <section key={day.toISOString()} className={isSameDay(day, now) ? "min-w-0 rounded-lg bg-accent-soft px-2 py-2 text-center" : "min-w-0 rounded-lg bg-control px-2 py-2 text-center"}>
-            <p className="truncate text-xs font-bold uppercase tracking-[0.08em] text-ink-muted">{formatDayName(day)}</p>
-            <p className="mt-1 text-lg font-bold leading-none text-ink">{formatDayNumber(day)}</p>
-          </section>
-        ))}
-      </div>
-      <section className="calendar-quicklook-month grid min-h-0 content-center gap-2 overflow-hidden rounded-lg border border-line bg-surface-sunken p-3">
-        <div className="flex items-center justify-between gap-3">
-          <p className="truncate text-xs font-bold uppercase tracking-[0.14em] text-ink-muted">{formatMonthTitle(now)}</p>
-          <p className="shrink-0 text-xs font-bold text-ink-muted">{`${dayOfMonth}日目 / ${daysInMonth}日`}</p>
-        </div>
-        <div className="h-2.5 w-full overflow-hidden rounded-full bg-line">
-          <div className="h-full rounded-full bg-accent" style={{ width: `${(dayOfMonth / daysInMonth) * 100}%` }} />
-        </div>
-        <p className="truncate text-sm font-semibold text-ink-muted">{daysLeft > 0 ? `今月はあと${daysLeft}日` : "今月最終日"}</p>
-      </section>
+        return (
+          <span key={day} aria-current={day === today ? "date" : undefined} className={`grid place-items-center rounded-full ${tone}`} style={day === 1 ? { gridColumnStart: leadingBlanks + 1 } : undefined}>
+            {day}
+          </span>
+        );
+      })}
     </div>
   );
 }

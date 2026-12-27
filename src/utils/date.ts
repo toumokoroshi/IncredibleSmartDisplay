@@ -37,7 +37,7 @@ export function formatMonthTitle(date: Date) {
   return new Intl.DateTimeFormat("ja-JP", { month: "long", year: "numeric" }).format(date);
 }
 
-const shortWeekdayLabels = ["日", "月", "火", "水", "木", "金", "土"];
+export const shortWeekdayLabels = ["日", "月", "火", "水", "木", "金", "土"];
 
 export function formatShortWeekdayLabel(date: Date) {
   return shortWeekdayLabels[date.getDay()];

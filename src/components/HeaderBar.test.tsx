@@ -8,7 +8,6 @@ describe("HeaderBar", () => {
   it("renders quiet status and only non-zero widget state counts", () => {
     render(
       <HeaderBar
-        isDetailMode={false}
         locationName="Tokyo"
         onHomeClick={vi.fn()}
         onRefreshClick={vi.fn()}
@@ -37,7 +36,6 @@ describe("HeaderBar", () => {
 
     render(
       <HeaderBar
-        isDetailMode
         onHomeClick={onHomeClick}
         onRefreshClick={onRefreshClick}
         status={{
@@ -67,7 +65,6 @@ describe("HeaderBar", () => {
     try {
       render(
         <HeaderBar
-          isDetailMode={false}
           onHomeClick={vi.fn()}
           onRefreshClick={vi.fn()}
           status={{

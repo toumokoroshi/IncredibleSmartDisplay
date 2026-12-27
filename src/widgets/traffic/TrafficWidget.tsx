@@ -1,31 +1,36 @@
+import { CircleCheck, CircleQuestionMark, CircleX, Clock } from "lucide-react";
+
 import { MaterialSymbolIcon } from "../../components/MaterialSymbolIcon";
 import { StaleBadge } from "../../components/StaleBadge";
 import { WidgetFrame } from "../../components/WidgetFrame";
-import { formatHourMinuteLabel as formatTime } from "../../utils/date";
+import { useNow } from "../../hooks/useNow";
+import { formatDistanceToNowLabel, formatHourMinuteLabel as formatTime } from "../../utils/date";
 import {
   getActionSummary,
   getCounts,
   getDetailHeadline,
   getDetailStatusLabel,
+  getHomeLines,
+  getLineMark,
   getLineTextClass,
   getSeverityClasses,
   getStatusClass,
   getStatusLabel,
-  getSummary,
   getTrafficSeverity,
 } from "./trafficStatusDisplay";
 import type { WidgetProps } from "../../types/widget";
 import type { TrafficData, TrafficLineData, TrafficSettings } from "./types";
 
 export function TrafficWidget({ config, data, error, isEmpty, isHighlighted, status }: WidgetProps<TrafficSettings, TrafficData>) {
-  const maxItems = config.settings?.maxItems ?? 8;
-  const lines = data?.lines.slice(0, maxItems) ?? [];
-  const summary = getSummary(lines);
-  const counts = getCounts(lines);
+  if (!isHighlighted) {
+    return <TrafficHome config={config} data={data} error={error} isEmpty={isEmpty} status={status} />;
+  }
+
+  const lines = data?.lines.slice(0, config.settings?.maxItems ?? 8) ?? [];
 
   return (
     <WidgetFrame
-      cardClassName={`traffic-card-compact ${isHighlighted ? "traffic-detail-card ring-2 ring-accent-strong/60" : ""}`}
+      cardClassName="traffic-detail-card"
       error={error}
       hasData={data !== undefined}
       headerExtra={
@@ -40,38 +45,55 @@ export function TrafficWidget({ config, data, error, isEmpty, isHighlighted, sta
       status={status}
       title={config.title}
     >
-      {data ? (
-        isHighlighted ? (
-          <TrafficDetail counts={counts} lines={lines} updatedAt={data.updatedAt} />
-        ) : (
-          <>
-            <div className="mt-2 flex items-baseline justify-between gap-3 border-b border-line pb-2">
-              <strong className={`text-[34px] font-semibold leading-none ${summary.className}`}>{summary.primaryLabel}</strong>
-              <span className="text-[15px] font-bold text-ink-muted">{summary.secondaryLabel}</span>
-            </div>
-            <div className="grid grid-cols-[minmax(0,1fr)_48px_58px] items-center gap-2 pt-1 text-[11px] font-bold tracking-[0.08em] text-ink-muted">
-              <span>路線</span>
-              <span className="text-center">更新</span>
-              <span className="text-center">状態</span>
-            </div>
-            <ul className="mt-1 grid min-h-0">
-              {lines.map((line) => (
-                <li
-                  key={line.id}
-                  className="grid min-h-[28px] grid-cols-[minmax(0,1fr)_48px_58px] items-center gap-2 border-b border-line py-0.5"
-                >
-                  <p className="truncate text-[19px] font-medium leading-tight text-ink">{line.name}</p>
-                  <span className="text-center text-[13px] font-bold text-ink-muted">{formatTime(line.updatedAt)}</span>
-                  <span className={`rounded-full px-2 py-0.5 text-center text-[15px] font-extrabold leading-tight ${getStatusClass(line)}`}>
-                    {getStatusLabel(line)}
-                  </span>
-                </li>
-              ))}
-            </ul>
-          </>
-        )
-      ) : null}
+      {data ? <TrafficDetail counts={getCounts(lines)} lines={lines} updatedAt={data.updatedAt} /> : null}
     </WidgetFrame>
+  );
+}
+
+const toneDisplay = {
+  normal: { Icon: CircleCheck, iconClass: "text-ok", tileClass: "bg-surface text-ink" },
+  delayed: { Icon: Clock, iconClass: "", tileClass: "bg-warn-fill text-on-warn-fill" },
+  suspended: { Icon: CircleX, iconClass: "", tileClass: "bg-alert-fill text-on-alert-fill" },
+  unknown: { Icon: CircleQuestionMark, iconClass: "", tileClass: "bg-neutral-fill text-on-neutral-fill" },
+};
+
+function TrafficHome({ config, data, error, isEmpty, status }: WidgetProps<TrafficSettings, TrafficData>) {
+  useNow();
+  const lines = getHomeLines(config.settings, data);
+
+  if (status === "loading" || lines.length === 0) {
+    return <WidgetFrame error={error} hasData={false} isEmpty={isEmpty} showHeading={false} status={status} title={config.title} />;
+  }
+
+  // Old data must not pass for the current state, so its age takes the place of the status.
+  const age = status === "stale" && data ? formatDistanceToNowLabel(data.generatedAt ?? data.updatedAt) : undefined;
+
+  return (
+    <ul className="traffic-home grid h-full auto-cols-fr grid-flow-col gap-4">
+      {lines.map((line) => {
+        const mark = getLineMark(line);
+        const tone = age === undefined ? line.tone : "unknown";
+        const { Icon, iconClass, tileClass } = toneDisplay[tone];
+
+        return (
+          <li key={line.id} data-tone={tone} className={`traffic-home-tile flex min-w-0 flex-col justify-between overflow-hidden rounded-[var(--radius-card)] px-[26px] pb-[22px] pt-6 ${tileClass}`}>
+            <div className="flex items-center justify-between">
+              <span aria-hidden="true" className="grid h-16 w-16 place-items-center rounded-full border-[6px] bg-white text-[23px] font-semibold leading-none text-[#1f1f1f]" style={{ borderColor: mark.color }}>
+                {mark.letters}
+              </span>
+              <Icon aria-hidden="true" className={iconClass} size={52} strokeWidth={1.7} />
+            </div>
+            <div className="leading-[1.25]">
+              <div className={`flex justify-between gap-2 whitespace-nowrap ${tone === "normal" ? "text-ink-soft" : ""}`}>
+                <p className="min-w-0 truncate text-[25px]">{line.name}</p>
+                {age === undefined ? null : <p className="self-center text-[20px]">{`前回 ${line.status}`}</p>}
+              </div>
+              <p className={`truncate text-[42px] leading-[1.2] ${tone === "normal" ? "" : "font-medium"}`}>{age ?? line.status}</p>
+            </div>
+          </li>
+        );
+      })}
+    </ul>
   );
 }
 

@@ -86,14 +86,13 @@ describe("dashboard integration", () => {
 
     render(<App />);
 
-    expect(await screen.findByText(/Tokyo/)).toBeInTheDocument();
-    expect(screen.getByText("オンライン")).toBeInTheDocument();
-    expect(screen.queryByText("Last Sync")).not.toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Weather detail" })).toBeInTheDocument();
+    expect(await screen.findByRole("button", { name: "Weather detail" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Traffic detail" })).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: "Traffic detail" }));
     expect(await screen.findByRole("button", { name: "ホーム" })).toBeInTheDocument();
+    expect(screen.getByText(/Tokyo/)).toBeInTheDocument();
+    expect(screen.getByText("オンライン")).toBeInTheDocument();
 
     // Returning home pops the pushed history entry, so the mode change arrives
     // asynchronously via popstate.

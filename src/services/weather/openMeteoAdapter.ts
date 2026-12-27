@@ -335,7 +335,7 @@ function mapHourlyForecast(payload: ValidOpenMeteoResponse) {
 
   return times.slice(0, 48).map((time, index) => ({
     time,
-    tempC: Math.round(temps[index]),
+    tempC: temps[index],
     apparentTempC: apparentTemps[index],
     condition: mapWeatherCodeToDisplayCondition(conditionCodes[index] ?? 2, isDaytimeHour(time)),
     humidityPercent: humidity[index],
