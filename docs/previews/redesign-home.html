@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<meta name="color-scheme" content="light">
+<title>ホーム画面の刷新案</title>
+<style>
+/* ---- 比較ページ ---- */
+*{box-sizing:border-box}
+body{margin:0;background:#d5d9e0;color:#141c2b;font-family:"Noto Sans JP","Noto Sans CJK JP",Roboto,sans-serif;line-height:1.5}
+.page{max-width:1760px;margin:auto;padding:24px}
+.page h1{margin:0 0 4px;font-size:26px}
+.page p{margin:0 0 12px;max-width:62em}
+.bar{position:sticky;top:0;z-index:5;display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:12px 0;background:#d5d9e0}
+.bar button{min-height:44px;padding:0 18px;border:1px solid #8893a5;border-radius:8px;background:#fff;color:inherit;font:600 16px/1 inherit;font-family:inherit;cursor:pointer}
+.bar button[aria-pressed=true]{background:#141c2b;color:#fff;border-color:#141c2b}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:32px}
+.pair h2{grid-column:1/-1;margin:0;font-size:20px}
+.pair h2 span{font-weight:400;font-size:16px}
+.thumb{position:relative;overflow:hidden;aspect-ratio:1524/1016;border:0;padding:0;background:#888;cursor:zoom-in;width:100%;display:block;text-align:left;color:inherit;font:inherit}
+.thumb>*{position:absolute;left:0;top:0;transform-origin:0 0}
+.full{position:fixed;inset:0;z-index:10;background:#000;overflow:hidden}
+.full>*{position:absolute;transform-origin:0 0}
+.full[hidden]{display:none}
+
+/* ---- 画面共通 ---- */
+.screen{width:1524px;height:1016px;overflow:hidden;position:relative;font-variant-numeric:tabular-nums;letter-spacing:-.01em;line-height:1.2;
+  --app:#eef1f5;--surface:#fff;--ink:#121b2d;--ink-soft:#43506a;--ink-muted:#5b6880;--line:#c9d1dd;
+  --day:#bfe0f5;--night:#aeb9dd;--curve:#121b2d;--rain:#0b63a5;--rain-bar:#2f86c9;--hi:#a83a00;--lo:#0a5794;
+  --warn-soft:#ffe39a;--warn-ink:#6b3d00;--alert:#b3181f;--alert-ink:#fff;--neutral:#475569;--neutral-soft:#dde2ea;
+  --panel:#1b5c9e;--panel-ink:#fff;--panel-sub:#d6e8f8;--panel-hi:#ffd9a0;--panel-lo:#b5e0ff;--panel-rain:#8fcbff;
+  background:var(--app);color:var(--ink)}
+.screen.dark{--app:#0c1322;--surface:#172136;--ink:#e9eef7;--ink-soft:#c0cadb;--ink-muted:#9aa7bd;--line:#2f3c56;
+  --day:#24507a;--night:#141d3a;--curve:#e9eef7;--rain:#9bd3ff;--rain-bar:#4c9ddb;--hi:#ffb27d;--lo:#9bd3ff;
+  --warn-soft:#5a4206;--warn-ink:#ffe08a;--alert:#c4343a;--alert-ink:#fff;--neutral:#c0cadb;--neutral-soft:#28344d;
+  --panel:#16375c;--panel-ink:#eef4fb;--panel-sub:#c3d6ea;--panel-hi:#ffc58a;--panel-lo:#9ed4ff;--panel-rain:#6bb3ec}
+.screen .abs{position:absolute}
+.screen img{display:block}
+.num{font-weight:500;line-height:.86;letter-spacing:-.045em}
+.deg{font-weight:400;letter-spacing:0}
+.refresh{width:48px;height:48px;border-radius:50%;display:grid;place-items:center;color:var(--ink-muted)}
+
+/* 路線: 線がつながっているかで状態を示す */
+.badge{display:grid;place-items:center;flex:none;width:76px;height:76px;border:9px solid var(--c);background:#fff;color:#121b2d;font-weight:800;font-size:30px;letter-spacing:-.03em;line-height:1}
+.badge.r{border-radius:50%}.badge.s{border-radius:16px}.badge.q{border-radius:4px}
+.rail{display:block;width:100%;height:40px;overflow:visible}
+.chip{display:inline-flex;align-items:center;gap:8px;font-weight:700}
+
+/* ---- 案A ---- */
+.a .sky{left:0;top:0;width:1524px;height:612px}
+.a .clock{left:44px;top:50px;font-size:150px}
+.a .now{left:44px;top:262px;display:flex;align-items:center;gap:10px}
+.a .now .num{font-size:206px}
+.a .lines{left:36px;top:640px;width:580px;height:344px;display:grid;gap:10px}
+.a .ln{display:grid;grid-template-columns:76px 1fr auto;align-items:center;gap:20px;padding:0 20px 0 12px;border-radius:20px;min-height:0}
+.a .ln .nm{font-size:25px;font-weight:600;color:var(--ink-soft);margin-bottom:2px}
+.a .ln .msg{font-size:46px;font-weight:800;line-height:1.05}
+.a .ln.delay,.b .tile.delay{background:var(--warn-soft);color:var(--warn-ink)}
+.a .ln.suspend,.b .tile.suspend{background:var(--alert);color:var(--alert-ink)}
+.a .ln.unknown,.b .tile.unknown{background:var(--neutral-soft);color:var(--neutral)}
+.a .ln.delay .nm,.a .ln.suspend .nm,.a .ln.unknown .nm{color:inherit}
+.a .pet{left:652px;top:640px;width:352px;height:344px;display:grid;place-items:center}
+.pet img{max-width:352px;max-height:344px;border-radius:20px}
+.a .cal{left:1040px;top:640px;width:448px}
+.a .news{left:1040px;top:796px;width:448px;height:188px}
+.week{display:flex;align-items:flex-end;justify-content:space-between}
+.week .d{display:grid;justify-items:center;gap:8px;color:var(--ink-muted);font-size:20px;font-weight:600}
+.week .d b{font-size:28px;font-weight:600;color:var(--ink-soft);line-height:1}
+.week .today{color:var(--ink);display:flex;align-items:flex-end;gap:10px;font-size:34px;font-weight:700}
+.week .today b{font-size:104px;font-weight:600;color:var(--ink);letter-spacing:-.05em;line-height:.78}
+.week .today span{line-height:1.05}
+.head{font-size:33px;font-weight:700;line-height:1.36;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden;letter-spacing:0}
+.src{display:flex;justify-content:space-between;align-items:center;margin-top:10px;font-size:20px;color:var(--ink-muted);font-weight:600}
+.dots{display:flex;gap:7px}.dots i{width:10px;height:10px;border-radius:50%;background:var(--line)}.dots i:first-child{background:var(--ink-soft)}
+
+/* ---- 案B ---- */
+.b .sun{left:24px;top:24px;width:612px;height:968px;border-radius:36px;background:var(--panel);color:var(--panel-ink);overflow:hidden}
+.b .sun .ico{left:20px;top:10px}
+.b .sun .t{left:44px;top:352px;font-size:276px}
+.b .clock{left:672px;top:58px;font-size:204px}
+.b .date{left:1204px;top:86px}
+.b .week .d{font-size:22px}.b .week .d b{font-size:36px}.b .week .d.on{color:var(--ink)}.b .week .d.on b{color:var(--app);background:var(--ink);border-radius:12px;padding:8px 7px;margin:-8px 0}
+.b .tiles{left:660px;top:268px;width:840px;height:310px;display:flex;gap:16px}
+.b .tile{flex:1;min-width:0;border-radius:28px;background:var(--surface);padding:24px;display:grid;grid-template-rows:auto 1fr auto;transition:none}
+.b .tile.delay,.b .tile.suspend{flex:1.7}
+.b .tile .badge{width:104px;height:104px;font-size:42px;border-width:12px}
+.b .tile .nm{font-size:26px;font-weight:600;align-self:end}
+.b .tile.normal .nm{color:var(--ink-soft)}
+.b .tile .msg{font-size:56px;font-weight:800;line-height:1.05;align-self:end}
+.b .tile .rail{margin-top:16px}
+.b .pet{left:660px;top:602px;width:384px;height:390px;display:grid;place-items:center}
+.b .pet img{max-width:384px;max-height:390px;border-radius:28px}
+.b .cal{left:1080px;top:616px;width:420px}
+.b .news{left:1080px;top:776px;width:420px}
+</style>
+</head>
+<body>
+<div class="page">
+  <h1>ホーム画面の刷新案</h1>
+  <p>画面を押すと拡大します。拡大中は、もう一度押すと戻ります。運行状況を切り替えると、案Aと案Bの交通の見え方が変わります。気温、降水、ニュースは見本の値です。</p>
+  <div class="bar" id="bar"></div>
+  <div id="grid"></div>
+</div>
+<div class="full" id="full" hidden></div>
+<script>
+const ROOT="../../public", ICON=ROOT+"/icons/meteocons/static/";
+const q=new URLSearchParams(location.search);
+let traffic=q.get("traffic")??"normal";
+const TRAFFIC={normal:["平常","normal","normal","normal"],delay:["1路線が遅延","normal","delay","normal"],suspend:["見合わせと遅延","normal","delay","suspend"],unknown:["取得できない","unknown","unknown","unknown"],old:["データが古い","old","old","old"]};
+const LINES=[{code:"I",name:"都営三田線",c:"#0079c2",s:"r"},{code:"MG",name:"東急目黒線",c:"#009cd2",s:"s"},{code:"JY",name:"山手線",c:"#80c241",s:"q"}];
+const MSG={normal:"",delay:"15分遅れ",suspend:"見合わせ",unknown:"未確認",old:"3時間前"};
+// 07:25 から 24 時間分の見本
+const T=[5,5,6,7,8,9,10,10,10,9,7,6,5,5,4,4,3,3,2,2,1,1,1,2,3], R=[0,0,0,0,0,5,10,10,20,30,50,60,60,40,20,10,0,0,0,0,0,0,0,0,0];
+const IC=["clear-day","clear-day","partly-cloudy-day","overcast-day","rain","overcast-night","partly-cloudy-night","clear-night"];
+const NEWS="東京市場、物価指標の落ち着きを受けて反発　半導体と輸出関連に買い", PET=ROOT+"/pets/1765611530957.jpg";
+
+function rail(st,c,w){ // 平常: 1本の線 / 遅延: 途中が詰まる / 見合わせ: 途切れて× / 未確認: 点線
+  const m=w/2, L=(x1,x2,extra="")=>`<line x1="${x1}" x2="${x2}" y1="20" y2="20" stroke-width="10" stroke-linecap="round" ${extra}/>`;
+  const body={normal:`<g stroke="${c}">${L(5,w-26)}</g><circle cx="${w-14}" cy="20" r="10" fill="none" stroke="${c}" stroke-width="7"/>`,
+   delay:`<g stroke="currentColor">${L(5,m-52)}${L(m+52,w-5)}</g><g fill="none" stroke="currentColor" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"><path d="M${m-30} 6l14 14-14 14M${m-4} 6l14 14-14 14M${m+22} 6l14 14-14 14"/></g>`,
+   suspend:`<g stroke="currentColor">${L(5,m-44)}${L(m+44,w-5)}</g><path d="M${m-16} 4l32 32M${m+16} 4l-32 32" stroke="currentColor" stroke-width="11" stroke-linecap="round"/>`}[st]
+   ??`<g stroke="currentColor">${L(7,w-5,'stroke-dasharray="1 22"')}</g>`;
+  return `<svg class="rail" viewBox="0 0 ${w} 40" preserveAspectRatio="xMinYMid meet" aria-hidden="true">${body}</svg>`;
+}
+let uid=0;
+const cls=s=>s==="old"?"unknown":s;
+const badge=l=>`<div class="badge ${l.s}" style="--c:${l.c}">${l.code}</div>`;
+const states=()=>TRAFFIC[traffic].slice(1);
+const umbrella=(s,c)=>`<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="${c}" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-label="降水確率"><path d="M12 3v1M3 13a9 9 0 0 1 18 0zM12 13v5.5a2 2 0 0 0 4 0"/></svg>`;
+const refresh=`<div class="refresh"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-label="更新"><path d="M20 11a8 8 0 0 0-14-4.5L3 9M3 4v5h5M4 13a8 8 0 0 0 14 4.5l3-2.5M21 20v-5h-5"/></svg></div>`;
+const TODAY=`<div class="today"><b>28</b><span>12月<br>月曜</span></div>`;
+const week=full=>`<div class="week">${full?`<div class="d on">月<b>28</b></div>`:TODAY}${[["火",29],["水",30],["木",31],["金",1],["土",2],["日",3]].map(([w,d])=>`<div class="d">${w}<b>${d}</b></div>`).join("")}</div>`;
+const news=()=>`<div class="head">${NEWS}</div><div class="src"><span>NHK　18分前</span><span class="dots"><i></i><i></i><i></i><i></i><i></i></span></div>`;
+
+function planA(){
+  const g="sky"+ ++uid;
+  const x0=560,x1=1470,step=(x1-x0)/24, X=h=>x0+h*step, lo=Math.min(...T),hi=Math.max(...T), Y=t=>424-(t-lo)/(hi-lo)*196;
+  const P=T.map((t,i)=>[X(i),Y(t)]); let d=`M${P[0]}`;
+  for(let i=0;i<P.length-1;i++){const a=P[i-1]??P[i],b=P[i],c=P[i+1],e=P[i+2]??c;d+=`C${b[0]+(c[0]-a[0])/6} ${b[1]+(c[1]-a[1])/6} ${c[0]-(e[0]-b[0])/6} ${c[1]-(e[1]-b[1])/6} ${c[0]} ${c[1]}`;}
+  const hiI=7, loI=21, rI=11, base=560, pct=h=>(X(h)/1524*100).toFixed(1)+"%";
+  const sunset=9.1, sunrise=23.4; // 16:33 と 06:50
+  const bars=R.map((r,i)=>r?`<rect x="${X(i)-15}" y="${base-r*1.05}" width="30" height="${r*1.05}" rx="5" fill="var(--rain-bar)"/>`:"").join("");
+  const ticks=[[4.6,"12"],[10.6,"18"],[22.6,"6"]].map(([h,t])=>`<text x="${X(h)}" y="596" text-anchor="middle" font-size="26" font-weight="500" fill="var(--ink)">${t}時</text>`).join("");
+  return `<svg class="abs sky" viewBox="0 0 1524 612"><defs><linearGradient id="${g}"><stop offset="${pct(sunset-1)}" stop-color="var(--day)"/><stop offset="${pct(sunset+.6)}" stop-color="var(--night)"/><stop offset="${pct(sunrise-.8)}" stop-color="var(--night)"/><stop offset="100%" stop-color="var(--day)"/></linearGradient></defs>
+   <rect width="1524" height="612" fill="url(#${g})"/>
+   <line x1="${X(16.6)}" x2="${X(16.6)}" y1="150" y2="${base}" stroke="var(--ink)" stroke-opacity=".28" stroke-width="2"/>
+   ${bars}<line x1="${x0}" x2="${x1}" y1="${base}" y2="${base}" stroke="var(--ink)" stroke-opacity=".45" stroke-width="2"/>
+   <path d="${d}" fill="none" stroke="var(--curve)" stroke-width="8" stroke-linecap="round"/>
+   <circle cx="${P[0][0]}" cy="${P[0][1]}" r="17" fill="var(--curve)"/>
+   <circle cx="${P[hiI][0]}" cy="${P[hiI][1]}" r="9" fill="var(--hi)"/><circle cx="${P[loI][0]}" cy="${P[loI][1]}" r="9" fill="var(--lo)"/>
+   <text x="${P[hiI][0]+10}" y="${P[hiI][1]-24}" text-anchor="middle" font-size="88" font-weight="600" letter-spacing="-4" fill="var(--hi)">${hi}°</text>
+   <text x="${P[loI][0]+8}" y="${P[loI][1]-26}" text-anchor="middle" font-size="88" font-weight="600" letter-spacing="-4" fill="var(--lo)">${lo}°</text>
+   ${ticks}<text x="${X(16.6)}" y="596" text-anchor="middle" font-size="26" font-weight="700" fill="var(--ink)">29日(火)</text></svg>
+  <div class="abs num clock">07:25</div><div class="abs" style="left:452px;top:42px">${refresh}</div>
+  <div class="abs now"><div class="num">5<span class="deg">°</span></div><img src="${ICON}clear-day.svg" width="250" height="250" alt="晴れ"></div>
+  ${IC.map((n,i)=>`<img class="abs" src="${ICON}${n}.svg" width="76" height="76" alt="" style="left:${X(i*3+1.2)-38}px;top:36px">`).join("")}
+  <div class="abs" style="left:${X(rI)+18}px;top:424px;transform:translateX(-50%);display:flex;align-items:center;gap:6px;color:var(--rain)">${umbrella(52,"var(--rain)")}<b style="font-size:62px;font-weight:700;letter-spacing:-.04em;line-height:1">60%</b></div>
+  <div class="abs lines">${LINES.map((l,i)=>{const s=states()[i],c=cls(s);return `<div class="ln ${c}">${badge(l)}<div style="min-width:0"><div class="nm">${l.name}</div>${rail(c,l.c,c==="normal"?440:190)}</div>${MSG[s]?`<div class="msg">${MSG[s]}</div>`:"<div></div>"}</div>`;}).join("")}</div>
+  <div class="abs pet"><img src="${PET}" alt=""></div>
+  <div class="abs cal">${week()}</div><div class="abs news">${news()}</div>`;
+}
+
+function planB(){
+  const g="tmp"+ ++uid;
+  const hrs=[["8",5],["9",6],["10",7],["11",8],["12",9],["13",10]];
+  return `<div class="abs sun">
+    <img class="abs ico" src="${ICON}clear-day.svg" width="350" height="350" alt="晴れ">
+    <div class="abs num t">5<span class="deg">°</span></div>
+    <svg class="abs" style="left:0;top:0" width="612" height="968"><defs><linearGradient id="${g}" x2="0" y2="1"><stop stop-color="var(--panel-hi)"/><stop offset="1" stop-color="var(--panel-lo)"/></linearGradient></defs>
+      <rect x="404" y="100" width="22" height="500" rx="11" fill="url(#${g})"/>
+      <path d="M394 ${100+500*5/9-20}v40l-30-20z" fill="var(--panel-ink)" transform="rotate(180 379 ${100+500*5/9})"/>
+      <text x="444" y="152" font-size="92" font-weight="600" letter-spacing="-4" fill="var(--panel-hi)">10°</text>
+      <text x="444" y="602" font-size="92" font-weight="600" letter-spacing="-4" fill="var(--panel-lo)">1°</text></svg>
+    <div class="abs" style="left:44px;top:664px;display:flex;align-items:center;gap:14px">${umbrella(92,"var(--panel-ink)")}<b style="font-size:112px;font-weight:600;letter-spacing:-.05em;line-height:1">60<span style="font-size:64px">%</span></b></div>
+    <div class="abs" style="left:28px;right:28px;bottom:26px;display:grid;grid-template-columns:repeat(6,1fr);text-align:center;color:var(--panel-sub);font-size:22px;font-weight:600">${hrs.map(([h,t],i)=>`<div>${h}時<img src="${ICON}${i<4?"clear-day":"partly-cloudy-day"}.svg" width="68" height="68" alt="" style="margin:0 auto"><span style="font-size:30px;color:var(--panel-ink)">${t}°</span></div>`).join("")}</div>
+  </div>
+  <div class="abs num clock">07:25</div>
+  <div class="abs date week">${TODAY}</div><div class="abs" style="left:1452px;top:24px">${refresh}</div>
+  <div class="abs tiles">${LINES.map((l,i)=>{const s=states()[i],c=cls(s);return `<div class="tile ${c}">${badge(l)}<div class="${MSG[s]?"msg":"nm"}">${MSG[s]||l.name}</div>${MSG[s]?`<div><div class="nm" style="margin-top:8px">${l.name}</div>${rail(c,l.c,c==="unknown"?206:300)}</div>`:rail(c,l.c,206)}</div>`;}).join("")}</div>
+  <div class="abs pet"><img src="${PET}" alt=""></div>
+  <div class="abs cal">${week(true)}</div><div class="abs news">${news()}</div>`;
+}
+const screen=(plan,theme)=>plan==="now"?`<img src="current-${theme}.webp" width="1524" height="1016" alt="現在の画面">`:`<div class="screen ${plan} ${theme}">${plan==="a"?planA():planB()}</div>`;
+const PLANS=[["now","現在",""],["a","案A これからの24時間","　画面の上半分が、いま（左端）から24時間先（右端）までの空になります"],["b","案B いまの面","　いまの天気を大きな色面にし、路線ごとのタイルを並べます"]];
+const fit=()=>{document.querySelectorAll(".thumb").forEach(t=>t.firstElementChild.style.transform=`scale(${t.clientWidth/1524})`);
+  const f=document.getElementById("full").firstElementChild;if(f){const k=Math.min(innerWidth/1524,innerHeight/1016);f.style.transform=`scale(${k})`;f.style.left=(innerWidth-1524*k)/2+"px";f.style.top=(innerHeight-1016*k)/2+"px";}};
+const open=(p,t)=>{const f=document.getElementById("full");f.innerHTML=screen(p,t);f.hidden=false;document.body.style.overflow="hidden";fit();};
+function draw(){
+  document.getElementById("bar").innerHTML="<b>運行状況</b>"+Object.entries(TRAFFIC).map(([k,v])=>`<button aria-pressed="${k===traffic}" data-t="${k}">${v[0]}</button>`).join("");
+  document.getElementById("grid").innerHTML=PLANS.map(([p,n,s])=>`<section class="pair"><h2>${n}<span>${s}</span></h2>${["light","dark"].map(t=>`<div class="thumb" role="button" tabindex="0" aria-label="${n}を拡大" data-p="${p}" data-th="${t}">${screen(p,t)}</div>`).join("")}</section>`).join("");
+  fit();
+}
+document.getElementById("bar").onclick=e=>{const t=e.target.dataset.t;if(t){traffic=t;draw();}};
+const pick=e=>{const t=e.target.closest(".thumb");if(t)open(t.dataset.p,t.dataset.th);};
+document.getElementById("grid").onclick=pick;
+document.getElementById("grid").onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();pick(e);}};
+const close=()=>{const f=document.getElementById("full");f.hidden=true;f.innerHTML="";document.body.style.overflow="";};
+document.getElementById("full").onclick=close;addEventListener("keydown",e=>{if(e.key==="Escape")close();});
+addEventListener("resize",fit);draw();
+if(q.get("plan"))open(q.get("plan"),q.get("theme")??"light");
+</script>
+</body>
+</html>
