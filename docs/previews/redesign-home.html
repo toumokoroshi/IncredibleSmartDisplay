@@ -27,13 +27,13 @@ body{margin:0;background:#cfd3da;color:#1f1f1f;font-family:"Google Sans Flex","N
 /* ---- 画面 ---- */
 .screen{--app:#f0f4f9;--card:#ffffff;--ink:#1f1f1f;--soft:#444746;--muted:#5c5f62;--line:#e1e5ea;
   --hi:#b3470f;--lo:#0b57d0;--rain:#0b57d0;--rain-bar:#a8c7fa;--night:#3c4878;--night-o:.075;
-  --ok:#146c2e;--warn-bg:#ffdf99;--warn:#5b3f00;--alert-bg:#b3261e;--alert:#fff;--none-bg:#e3e7ec;--none:#444746;--today:#0b57d0;--on-today:#fff;--btn:#e2e8f1;
+  --ok:#146c2e;--warn-bg:#ffdf99;--warn:#5b3f00;--alert-bg:#b3261e;--alert:#fff;--none-bg:#e3e7ec;--none:#444746;--today:#0b57d0;--on-today:#fff;--btn:#e2e8f1;--well:#f0f4f9;
   width:1524px;height:1016px;padding:32px;background:var(--app);color:var(--ink);overflow:hidden;
   display:grid;grid-template-columns:minmax(0,1fr) 420px;gap:16px;line-height:1.25;
   font-family:"Google Sans Flex","Noto Sans JP","Noto Sans CJK JP",sans-serif;font-weight:400;font-variant-numeric:tabular-nums}
 .screen.dark{--app:#131314;--card:#1e1f20;--ink:#e3e3e3;--soft:#c4c7c5;--muted:#a2a6a9;--line:#303234;
   --hi:#ffb68e;--lo:#a8c7fa;--rain:#a8c7fa;--rain-bar:#2d5a9e;--night:#a8c7fa;--night-o:.055;
-  --ok:#8fd8a0;--warn-bg:#5a4300;--warn:#ffdf99;--alert-bg:#f2b8b5;--alert:#601410;--none-bg:#333537;--none:#c4c7c5;--today:#a8c7fa;--on-today:#062e6f;--btn:#28292a}
+  --ok:#8fd8a0;--warn-bg:#5a4300;--warn:#ffdf99;--alert-bg:#f2b8b5;--alert:#601410;--none-bg:#333537;--none:#c4c7c5;--today:#a8c7fa;--on-today:#062e6f;--btn:#28292a;--well:#2a2c2e}
 .screen img,.screen svg{display:block}
 .card{background:var(--card);border-radius:32px;overflow:hidden;min-width:0;min-height:0}
 .left{display:grid;grid-template-rows:232px 356px 1fr 104px;gap:16px;min-width:0;min-height:0}
@@ -44,6 +44,32 @@ body{margin:0;background:#cfd3da;color:#1f1f1f;font-family:"Google Sans Flex","N
 .now{display:grid;grid-template-columns:auto auto;column-gap:14px}
 .now img{margin-top:2px}
 .btn{width:48px;height:48px;border-radius:50%;background:var(--btn);color:var(--soft);display:grid;place-items:center}
+
+/* 天気 2: 時間の列 */
+.wx2{height:100%;display:grid;grid-template-columns:172px minmax(0,1fr);gap:28px;padding:24px 24px 24px 32px}
+.wx2 .sum{display:grid;align-content:space-between;padding:6px 0 4px}
+.t{font-size:84px;line-height:.95;letter-spacing:-.04em}
+.hi{color:var(--hi)}.lo{color:var(--lo)}
+.rn{display:flex;align-items:center;gap:8px;color:var(--rain);font-size:50px;line-height:1;letter-spacing:-.02em}
+.cols{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:10px;min-height:0}
+.col{position:relative;border-radius:26px;background:var(--well);overflow:hidden;display:grid;grid-template-rows:auto auto auto 1fr;justify-items:center;padding:18px 0 16px}
+.col .lv{position:absolute;left:0;right:0;bottom:0;background:var(--rain-bar);opacity:.62}
+.col>*:not(.lv){position:relative}
+.col .h{font-size:22px;color:var(--soft);white-space:nowrap}
+.col .h.day{color:var(--ink);font-weight:500}
+.col img{margin:12px 0 8px}
+.col .v{font-size:46px;line-height:1;letter-spacing:-.03em}
+.col .p{align-self:end;font-size:25px;font-weight:500}
+/* 天気 3: 今日と明日 */
+.wx3{height:100%;display:grid;grid-template-rows:1fr 1fr;padding:8px 36px 8px 32px}
+.dayrow{display:grid;grid-template-columns:76px 116px 92px minmax(0,1fr) 126px 186px;align-items:center;column-gap:18px}
+.dayrow .d{font-size:32px;color:var(--soft)}
+.dayrow .lo{text-align:right}
+.dayrow .rn{justify-content:flex-end}
+.dayrow .rn.dry{color:var(--muted)}
+.track{position:relative;height:18px;border-radius:9px;background:var(--well)}
+.track b{position:absolute;top:0;bottom:0;border-radius:9px;background-image:linear-gradient(90deg,var(--lo),var(--hi));background-size:var(--w) 100%;background-position:var(--x) 0}
+.track u{position:absolute;top:50%;width:34px;height:34px;margin:-17px 0 0 -17px;border-radius:50%;background:var(--ink);border:6px solid var(--card)}
 
 .tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;min-height:0}
 .tile{border-radius:32px;background:var(--card);padding:24px 26px 22px;display:grid;grid-template-rows:auto 1fr;min-width:0}
@@ -74,7 +100,7 @@ body{margin:0;background:#cfd3da;color:#1f1f1f;font-family:"Google Sans Flex","N
 <body>
 <div class="page">
   <h1>ホーム画面の刷新案</h1>
-  <p>画面を押すと拡大し、もう一度押すと戻ります。気温、降水、ニュースは見本の値です。</p>
+  <p>天気カードの見せ方が3通りあり、ほかは同じです。画面を押すと拡大し、もう一度押すと戻ります。気温、降水、ニュースは見本の値です。</p>
   <div class="bar" id="bar"></div>
   <div id="grid"></div>
 </div>
@@ -113,20 +139,30 @@ function chart(){
     <g transform="translate(${X(11.5)-70} ${base-86}) scale(1.6)" fill="none" stroke="var(--rain)" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v1M3 13a9 9 0 0 1 18 0zM12 13v5.5a2 2 0 0 0 4 0"/></g>
     ${HOURS.map(([h,t,ic])=>`<image href="${ICON}${ic}.svg" x="${X(h)-26}" y="268" width="52" height="52"/><text x="${X(h)}" y="342" text-anchor="middle" font-size="22" ${t.length>2?'font-weight="500" fill="var(--ink)"':'fill="var(--soft)"'}>${t.length>2?t:t+"時"}</text>`).join("")}</svg>`;
 }
-function planC(){
+const umb=s=>`<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-label="降水確率"><path d="M12 3v1M3 13a9 9 0 0 1 18 0zM12 13v5.5a2 2 0 0 0 4 0"/></svg>`;
+function columns(){
+  return `<div class="wx2"><div class="sum"><div class="t hi">10°</div><div class="t lo">1°</div><div class="rn">${umb(44)}60%</div></div><div class="cols">${HOURS.map(([h,t,ic])=>{const i=Math.round(h),p=R[i];return `<div class="col">${p?`<div class="lv" style="height:${p}%"></div>`:""}<div class="h${t.length>2?" day":""}">${t.length>2?"29日":t+"時"}</div><img src="${ICON}${ic}.svg" width="78" height="78" alt=""><div class="v">${Math.round(T[i])}°</div><div class="p">${p?p+"%":""}</div></div>`;}).join("")}</div></div>`;
+}
+function days(){
+  const min=1,max=11,pos=t=>(t-min)/(max-min)*100;
+  const row=(name,ic,lo,hi,p,now)=>{const w=pos(hi)-pos(lo);return `<div class="dayrow"><div class="d">${name}</div><img src="${ICON}${ic}.svg" width="116" height="116" alt=""><div class="t lo">${lo}°</div><div class="track"><b style="left:${pos(lo)}%;width:${w}%;--w:${10000/w}%;--x:${w===100?0:pos(lo)/(100-w)*100}%"></b>${now===undefined?"":`<u style="left:${pos(now)}%"></u>`}</div><div class="t hi">${hi}°</div><div class="rn${p<20?" dry":""}">${umb(44)}${p}%</div></div>`;};
+  return `<div class="wx3">${row("今日","rain",3,10,60,5)}${row("明日","partly-cloudy-day",1,11,10)}</div>`;
+}
+const WEATHER={c1:chart,c2:columns,c3:days};
+function planC(p){
   const cells=["日","月","火","水","木","金","土"].map(w=>`<i>${w}</i>`).join("")+"<span></span><span></span>"+Array.from({length:31},(_,i)=>`<span class="${i+1<28?"past":i+1===28?"on":""}">${i+1}</span>`).join("");
   return `<div class="left">
     <div class="glance"><div><div class="big">07:25</div><div class="sub">12月28日(月)</div></div>
       <div class="now"><img src="${ICON}clear-day.svg" width="172" height="172" alt=""><div class="big">5°</div><div class="sub" style="grid-column:2;margin-top:10px">晴れ</div></div>
       <div class="btn">${svg(24,'<path d="M20 11a8 8 0 0 0-14-4.5L3 9M3 4v5h5M4 13a8 8 0 0 0 14 4.5l3-2.5M21 20v-5h-5"/>')}</div></div>
-    <div class="card">${chart()}</div>
+    <div class="card">${WEATHER[p]()}</div>
     <div class="tiles">${LINES.map(([code,name,c],i)=>{const s=TRAFFIC[traffic][i+1];return `<div class="tile ${s==="old"?"unknown":s}"><div class="top"><div class="code" style="--c:${c}">${code}</div><div class="ic">${svg(52,`<circle cx="12" cy="12" r="9"/><path d="${STATE[s][1]}"/>`,1.7)}</div></div><div class="txt"><div class="nm">${name}</div><div class="st">${STATE[s][0]}</div></div></div>`;}).join("")}</div>
     <div class="card news"><b>${NEWS}</b><span>NHK<br>18分前</span></div>
   </div>
   <div class="right"><div class="card pet"><img src="${PET}" alt=""></div><div class="card cal">${cells}</div></div>`;
 }
-const screen=(p,t)=>p==="now"?`<img src="current-${t}.webp" width="1524" height="1016" alt="現在の画面">`:`<div class="screen ${t}">${planC()}</div>`;
-const PLANS=[["c","刷新案"],["now","現在"]];
+const screen=(p,t)=>p==="now"?`<img src="current-${t}.webp" width="1524" height="1016" alt="現在の画面">`:`<div class="screen ${t}">${planC(p)}</div>`;
+const PLANS=[["c1","天気 1　曲線"],["c2","天気 2　時間の列"],["c3","天気 3　今日と明日"],["now","現在"]];
 const fit=()=>{document.querySelectorAll(".thumb").forEach(t=>t.firstElementChild.style.transform=`scale(${t.clientWidth/1524})`);
   const f=document.getElementById("full").firstElementChild;if(f){const k=Math.min(innerWidth/1524,innerHeight/1016);f.style.transform=`scale(${k})`;f.style.left=(innerWidth-1524*k)/2+"px";f.style.top=(innerHeight-1016*k)/2+"px";}};
 const open=(p,t)=>{const f=document.getElementById("full");f.innerHTML=screen(p,t);f.hidden=false;document.body.style.overflow="hidden";fit();};
