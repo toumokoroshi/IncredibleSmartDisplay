@@ -164,18 +164,22 @@ function rainCups(X,id){
   const vs=SPOTS().rain,m=vs.indexOf(Math.max(...vs));
   return HOURS.map(([h],i)=>{const x=X(h),v=R[Math.round(h)],w=100,y=264,H=72,f=v/100*H;return `<clipPath id="${id}c${i}"><rect x="${x-w/2}" y="${y}" width="${w}" height="${H}" rx="20"/></clipPath><g clip-path="url(#${id}c${i})"><rect x="${x-w/2}" y="${y}" width="${w}" height="${H}" fill="var(--well)"/><rect x="${x-w/2}" y="${y+H-f}" width="${w}" height="${f}" fill="var(--rain-bar)"/></g>${i===m?`<g color="${v?"var(--ink)":"var(--muted)"}">${umbAt(x-46,y+22,1.2)}</g>`:""}<text x="${i===m?x+15:x}" y="${y+47}" text-anchor="middle" font-size="30" font-weight="${v>=50?500:400}" fill="${v>=20?"var(--ink)":"var(--muted)"}">${v}%</text>`;}).join("");
 }
+// 降水確率 C: 行頭の傘と数字を 1 本の淡い帯でつなぐ。値によって見た目を変えない
+const rainRow=X=>`<rect x="20" y="272" width="984" height="62" rx="31" fill="var(--well)"/><g color="var(--rain)">${umbAt(36,283,1.7)}</g>`+HOURS.map(([h])=>`<text x="${X(h)}" y="315" text-anchor="middle" font-size="34" fill="var(--rain)">${R[Math.round(h)]}%</text>`).join("");
+// 降水確率 D: 天気アイコンの真下に傘と数字を置く。値によって見た目を変えない
+const rainUnder=X=>HOURS.map(([h])=>{const v=R[Math.round(h)],w=28+6+(v+"%").length*17,x=X(h)-w/2;return `<g color="var(--rain)">${umbAt(x-2,117,1.25)}</g><text x="${x+34}" y="143" font-size="30" fill="var(--rain)">${v}%</text>`;}).join("");
 function water(mode){
-  const id="w"+ ++uid,{v,hi,lo}=SPOTS(),X=h=>6+h*41.8,Y=t=>246-(t-1)/9*64,W=p=>356-p*1.25,top=peak(),m=R.indexOf(top);
+  const id="w"+ ++uid,{v,hi,lo}=SPOTS(),under=mode==="under",X=mode==="row"?h=>58+h*39.6:h=>6+h*41.8,Y=under?t=>308-(t-1)/9*66:t=>246-(t-1)/9*64,W=p=>356-p*1.25,top=peak(),m=R.indexOf(top);
   const P=[...T.map((t,i)=>[X(i),Y(t)]),[X(25.4),Y(4)]],Q=[[-20,W(R[0])],...R.map((p,i)=>[X(i),W(p)]),[1060,W(R[24])]];
   return `<svg width="1024" height="356" viewBox="0 0 1024 356" role="img" aria-label="これから24時間の気温と降水確率"><defs>${ramp(id,Y(10),Y(1))}
     <linearGradient id="${id}r" x2="0" y2="1"><stop stop-color="var(--rain-bar)" stop-opacity=".95"/><stop offset="1" stop-color="var(--rain-bar)" stop-opacity=".45"/></linearGradient></defs>
   ${mode?"":top?`<path d="M${Q[0]}${spline(Q)}V360H-20Z" fill="url(#${id}r)"/>`:""}
-  ${HOURS.map(([h,t,ic])=>`<image href="${ICON}${icon(ic)}.svg" x="${X(h)-37}" y="10" width="74" height="74"/><text x="${X(h)}" y="104" text-anchor="middle" font-size="22" ${t.length>2?'font-weight="500" fill="var(--ink)"':'fill="var(--soft)"'}>${t.length>2?"29日":t+"時"}</text>`).join("")}
+  ${HOURS.map(([h,t,ic])=>`<image href="${ICON}${icon(ic)}.svg" x="${X(h)-37}" y="${under?38:10}" width="74" height="74"/><text x="${X(h)}" y="${under?34:104}" text-anchor="middle" font-size="22" ${t.length>2?'font-weight="500" fill="var(--ink)"':'fill="var(--soft)"'}>${t.length>2?"29日":t+"時"}</text>`).join("")}
   <path d="M-30 ${Y(T[0])}H${P[0][0]}${spline(P)}" fill="none" stroke="url(#${id})" stroke-width="5" stroke-linecap="round"/>
   ${v.map((t,i)=>{const x=X(HOURS[i][0]),k=Math.floor(HOURS[i][0]),y=Y(T[k]+(T[k+1]-T[k])*(HOURS[i][0]-k)),e=i===hi?"var(--hi)":i===lo?"var(--lo)":"";return `<circle cx="${x}" cy="${y}" r="${e?9:6}" fill="${e||"var(--ink)"}" stroke="var(--card)" stroke-width="4"/><text x="${x+6}" y="${y-17}" text-anchor="middle" font-size="${e?68:42}" letter-spacing="-1.5" fill="${e||"var(--soft)"}">${Math.round(t)}°</text>`;}).join("")}
-  ${mode==="band"?rainBand(X):mode==="cup"?rainCups(X,id):top?`<g color="var(--ink)">${umbAt(X(m+.5)-78,303,1.75)}</g><text x="${X(m+.5)+22}" y="340" text-anchor="middle" font-size="46" letter-spacing="-1" fill="var(--ink)">${top}%</text>`:`<g color="var(--muted)">${umbAt(26,306,1.4)}</g><text x="68" y="333" font-size="30" fill="var(--muted)">0%</text>`}</svg>`;
+  ${mode==="band"?rainBand(X):mode==="row"?rainRow(X):under?rainUnder(X):mode==="cup"?rainCups(X,id):top?`<g color="var(--ink)">${umbAt(X(m+.5)-78,303,1.75)}</g><text x="${X(m+.5)+22}" y="340" text-anchor="middle" font-size="46" letter-spacing="-1" fill="var(--ink)">${top}%</text>`:`<g color="var(--muted)">${umbAt(26,306,1.4)}</g><text x="68" y="333" font-size="30" fill="var(--muted)">0%</text>`}</svg>`;
 }
-const WEATHER={c5:()=>water(),a:()=>water("band"),b:()=>water("cup")};
+const WEATHER={a:()=>water("band"),c:()=>water("row"),d:()=>water("under")};
 function planC(p){
   const cells=["日","月","火","水","木","金","土"].map(w=>`<i>${w}</i>`).join("")+"<span></span><span></span>"+Array.from({length:31},(_,i)=>`<span class="${i+1<28?"past":i+1===28?"on":""}">${i+1}</span>`).join("");
   return `<div class="left">
@@ -189,7 +193,7 @@ function planC(p){
   <div class="right"><div class="card pet"><img src="${PET}" alt=""></div><div class="card cal">${cells}</div></div>`;
 }
 const screen=(p,t)=>p==="now"?`<img src="current-${t}.webp" width="1524" height="1016" alt="現在の画面">`:`<div class="screen ${t}">${planC(p)}</div>`;
-const PLANS=[["a","天気 5-A　降りそうな時間を帯で塗る"],["b","天気 5-B　上端が100%の器"],["c5","天気 5　前回の水面"],["now","現在"]];
+const PLANS=[["c","天気 5-C　傘の行"],["d","天気 5-D　天気とひとまとまり"],["a","天気 5-A　降りそうな時間を帯で塗る"],["now","現在"]];
 const fit=()=>{document.querySelectorAll(".thumb").forEach(t=>t.firstElementChild.style.transform=`scale(${t.clientWidth/1524})`);
   const f=document.getElementById("full").firstElementChild;if(f){const k=Math.min(innerWidth/1524,innerHeight/1016);f.style.transform=`scale(${k})`;f.style.left=(innerWidth-1524*k)/2+"px";f.style.top=(innerHeight-1016*k)/2+"px";}};
 const open=(p,t)=>{const f=document.getElementById("full");f.innerHTML=screen(p,t);f.hidden=false;document.body.style.overflow="hidden";fit();};
