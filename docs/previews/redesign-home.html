@@ -60,17 +60,6 @@ body{margin:0;background:#cfd3da;color:#1f1f1f;font-family:"Google Sans Flex","N
 .col img{margin:12px 0 8px}
 .col .v{font-size:46px;line-height:1;letter-spacing:-.03em}
 .col .p{align-self:end;font-size:25px;font-weight:500}
-/* 天気 3: 今日と明日 */
-.wx3{height:100%;display:grid;grid-template-rows:1fr 1fr;padding:8px 36px 8px 32px}
-.dayrow{display:grid;grid-template-columns:76px 116px 92px minmax(0,1fr) 126px 186px;align-items:center;column-gap:18px}
-.dayrow .d{font-size:32px;color:var(--soft)}
-.dayrow .lo{text-align:right}
-.dayrow .rn{justify-content:flex-end}
-.dayrow .rn.dry{color:var(--muted)}
-.track{position:relative;height:18px;border-radius:9px;background:var(--well)}
-.track b{position:absolute;top:0;bottom:0;border-radius:9px;background-image:linear-gradient(90deg,var(--lo),var(--hi));background-size:var(--w) 100%;background-position:var(--x) 0}
-.track u{position:absolute;top:50%;width:34px;height:34px;margin:-17px 0 0 -17px;border-radius:50%;background:var(--ink);border:6px solid var(--card)}
-
 .tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;min-height:0}
 .tile{border-radius:32px;background:var(--card);padding:24px 26px 22px;display:grid;grid-template-rows:auto 1fr;min-width:0}
 .tile .top{display:flex;justify-content:space-between;align-items:center}
@@ -100,7 +89,7 @@ body{margin:0;background:#cfd3da;color:#1f1f1f;font-family:"Google Sans Flex","N
 <body>
 <div class="page">
   <h1>ホーム画面の刷新案</h1>
-  <p>天気カードの見せ方が3通りあり、ほかは同じです。画面を押すと拡大し、もう一度押すと戻ります。気温、降水、ニュースは見本の値です。</p>
+  <p>天気カードの見せ方が4通りあり、ほかは同じです。画面を押すと拡大し、もう一度押すと戻ります。気温、降水、ニュースは見本の値です。</p>
   <div class="bar" id="bar"></div>
   <div id="grid"></div>
 </div>
@@ -113,7 +102,9 @@ const TRAFFIC={normal:["平常","normal","normal","normal"],delay:["1路線が�
 const LINES=[["I","都営三田線","#0079c2"],["MG","東急目黒線","#009cd2"],["JY","山手線","#80c241"]];
 const STATE={normal:["平常","M8 12.5l2.8 2.8L16.2 9.5"],delay:["15分遅れ","M12 7v5.4l3.4 2"],suspend:["見合わせ","M8.7 8.7l6.6 6.6M15.3 8.7l-6.6 6.6"],unknown:["未確認","M9.6 9.6a2.5 2.5 0 1 1 3.6 2.3c-.8.4-1.2.8-1.2 1.7M12 16.6v.1"],old:["3時間前","M9.6 9.6a2.5 2.5 0 1 1 3.6 2.3c-.8.4-1.2.8-1.2 1.7M12 16.6v.1"]};
 // 07:25 から 24 時間分の見本
-const T=[5,5.4,6.2,7.2,8.2,9.1,9.8,10,9.6,8.6,7.4,6.5,5.8,5.2,4.6,4.1,3.6,3.1,2.6,2.1,1.6,1.2,1,1.4,2.6], R=[0,0,0,0,0,0,10,10,20,30,50,60,60,40,20,10,0,0,0,0,0,0,0,0,0];
+const T=[5,5.4,6.2,7.2,8.2,9.1,9.8,10,9.6,8.6,7.4,6.5,5.8,5.2,4.6,4.1,3.6,3.1,2.6,2.1,1.6,1.2,1,1.4,2.6], RAIN={wet:[0,0,0,0,0,0,10,10,20,30,50,60,60,40,20,10,0,0,0,0,0,0,0,0,0],dry:Array(25).fill(0)};
+let sky=q.get("sky")??"wet", R=RAIN[sky];
+const icon=n=>sky==="dry"?({rain:"partly-cloudy-day","overcast-night":"partly-cloudy-night"}[n]??n):n, peak=()=>Math.max(...R);
 const HOURS=[[1.6,"9","clear-day"],[4.6,"12","clear-day"],[7.6,"15","partly-cloudy-day"],[10.6,"18","rain"],[13.6,"21","overcast-night"],[16.6,"29日(火)","partly-cloudy-night"],[19.6,"3","clear-night"],[22.6,"6","clear-night"]];
 const NEWS="東京市場、物価指標の落ち着きを受けて反発。半導体と輸出関連に買い", PET=ROOT+"/pets/"+(q.get("photo")==="wide"?"pxl-20240817-103215072-portrait":"1765611530957")+".jpg";
 let uid=0;
@@ -135,20 +126,42 @@ function chart(){
     <circle cx="${P[0][0]}" cy="${P[0][1]}" r="11" fill="var(--ink)" stroke="var(--card)" stroke-width="5"/>
     <text x="${P[hiI][0]+8}" y="${P[hiI][1]-18}" text-anchor="middle" font-size="64" letter-spacing="-2" fill="var(--hi)">${hi}°</text>
     <text x="${P[loI][0]+8}" y="${P[loI][1]-18}" text-anchor="middle" font-size="64" letter-spacing="-2" fill="var(--lo)">${lo}°</text>
-    <g fill="var(--rain)"><text x="${X(11.5)+22}" y="${base-50}" text-anchor="middle" font-size="46" letter-spacing="-1">60%</text></g>
+    <g fill="var(--rain)"><text x="${X(11.5)+22}" y="${base-50}" text-anchor="middle" font-size="46" letter-spacing="-1">${peak()}%</text></g>
     <g transform="translate(${X(11.5)-70} ${base-86}) scale(1.6)" fill="none" stroke="var(--rain)" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v1M3 13a9 9 0 0 1 18 0zM12 13v5.5a2 2 0 0 0 4 0"/></g>
-    ${HOURS.map(([h,t,ic])=>`<image href="${ICON}${ic}.svg" x="${X(h)-26}" y="268" width="52" height="52"/><text x="${X(h)}" y="342" text-anchor="middle" font-size="22" ${t.length>2?'font-weight="500" fill="var(--ink)"':'fill="var(--soft)"'}>${t.length>2?t:t+"時"}</text>`).join("")}</svg>`;
+    ${HOURS.map(([h,t,ic])=>`<image href="${ICON}${icon(ic)}.svg" x="${X(h)-26}" y="268" width="52" height="52"/><text x="${X(h)}" y="342" text-anchor="middle" font-size="22" ${t.length>2?'font-weight="500" fill="var(--ink)"':'fill="var(--soft)"'}>${t.length>2?t:t+"時"}</text>`).join("")}</svg>`;
 }
 const umb=s=>`<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-label="降水確率"><path d="M12 3v1M3 13a9 9 0 0 1 18 0zM12 13v5.5a2 2 0 0 0 4 0"/></svg>`;
 function columns(){
-  return `<div class="wx2"><div class="sum"><div class="t hi">10°</div><div class="t lo">1°</div><div class="rn">${umb(44)}60%</div></div><div class="cols">${HOURS.map(([h,t,ic])=>{const i=Math.round(h),p=R[i];return `<div class="col">${p?`<div class="lv" style="height:${p}%"></div>`:""}<div class="h${t.length>2?" day":""}">${t.length>2?"29日":t+"時"}</div><img src="${ICON}${ic}.svg" width="78" height="78" alt=""><div class="v">${Math.round(T[i])}°</div><div class="p">${p?p+"%":""}</div></div>`;}).join("")}</div></div>`;
+  return `<div class="wx2"><div class="sum"><div class="t hi">10°</div><div class="t lo">1°</div><div class="rn">${umb(44)}${peak()}%</div></div><div class="cols">${HOURS.map(([h,t,ic])=>{const i=Math.round(h),p=R[i];return `<div class="col">${p?`<div class="lv" style="height:${p}%"></div>`:""}<div class="h${t.length>2?" day":""}">${t.length>2?"29日":t+"時"}</div><img src="${ICON}${icon(ic)}.svg" width="78" height="78" alt=""><div class="v">${Math.round(T[i])}°</div><div class="p">${p?p+"%":""}</div></div>`;}).join("")}</div></div>`;
 }
-function days(){
-  const min=1,max=11,pos=t=>(t-min)/(max-min)*100;
-  const row=(name,ic,lo,hi,p,now)=>{const w=pos(hi)-pos(lo);return `<div class="dayrow"><div class="d">${name}</div><img src="${ICON}${ic}.svg" width="116" height="116" alt=""><div class="t lo">${lo}°</div><div class="track"><b style="left:${pos(lo)}%;width:${w}%;--w:${10000/w}%;--x:${w===100?0:pos(lo)/(100-w)*100}%"></b>${now===undefined?"":`<u style="left:${pos(now)}%"></u>`}</div><div class="t hi">${hi}°</div><div class="rn${p<20?" dry":""}">${umb(44)}${p}%</div></div>`;};
-  return `<div class="wx3">${row("今日","rain",3,10,60,5)}${row("明日","partly-cloudy-day",1,11,10)}</div>`;
+const spline=P=>{let d="";for(let i=0;i<P.length-1;i++){const a=P[i-1]??P[i],b=P[i],c=P[i+1],e=P[i+2]??c;d+=`C${b[0]+(c[0]-a[0])/6} ${b[1]+(c[1]-a[1])/6} ${c[0]-(e[0]-b[0])/6} ${c[1]-(e[1]-b[1])/6} ${c[0]} ${c[1]}`;}return d;};
+const umbAt=(x,y,k)=>`<g transform="translate(${x} ${y}) scale(${k})" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v1M3 13a9 9 0 0 1 18 0zM12 13v5.5a2 2 0 0 0 4 0"/></g>`;
+const ramp=(id,y1,y2)=>`<linearGradient id="${id}" gradientUnits="userSpaceOnUse" x1="0" x2="0" y1="${y1}" y2="${y2}"><stop stop-color="var(--hi)"/><stop offset="1" stop-color="var(--lo)"/></linearGradient>`;
+const SPOTS=()=>{const v=HOURS.map(([h])=>T[Math.round(h)]);return {v,hi:v.indexOf(Math.max(...v)),lo:v.indexOf(Math.min(...v)),rain:HOURS.map(([h])=>R[Math.round(h)])};};
+// 4: 列はそのまま、気温の曲線が列をつなぐ
+function linked(){
+  const id="k"+ ++uid,{v,hi,lo,rain}=SPOTS(),w=113.25,g=10,X=i=>24+i*(w+g)+w/2,Y=t=>264-(t-1)/9*56,rm=rain.indexOf(Math.max(...rain));
+  const P=[[-37,Y(T[0])-0],...v.map((t,i)=>[X(i),Y(t)]),[1061,Y(3)]];
+  return `<svg width="1024" height="356" viewBox="0 0 1024 356" role="img" aria-label="これから24時間の気温と降水確率"><defs>${ramp(id,Y(10),Y(1))}${v.map((_,i)=>`<clipPath id="${id}${i}"><rect x="${X(i)-w/2}" y="24" width="${w}" height="308" rx="26"/></clipPath>`).join("")}</defs>
+  ${HOURS.map(([h,t,ic],i)=>`<g clip-path="url(#${id}${i})"><rect x="${X(i)-w/2}" y="24" width="${w}" height="308" fill="var(--well)"/><rect x="${X(i)-w/2}" y="${332-rain[i]*3.08}" width="${w}" height="${rain[i]*3.08}" fill="var(--rain-bar)" opacity=".62"/></g>
+    <text x="${X(i)}" y="58" text-anchor="middle" font-size="22" ${t.length>2?'font-weight="500" fill="var(--ink)"':'fill="var(--soft)"'}>${t.length>2?"29日":t+"時"}</text><image href="${ICON}${icon(ic)}.svg" x="${X(i)-37}" y="66" width="74" height="74"/>`).join("")}
+  <path d="M${P[0]}${spline(P)}" fill="none" stroke="url(#${id})" stroke-width="5" stroke-linecap="round"/>
+  ${v.map((t,i)=>{const e=i===hi?"var(--hi)":i===lo?"var(--lo)":"";return `<circle cx="${X(i)}" cy="${Y(t)}" r="${e?9:6.5}" fill="${e||"var(--ink)"}" stroke="var(--well)" stroke-width="4"/><text x="${X(i)+6}" y="${Y(t)-18}" text-anchor="middle" font-size="${e?56:42}" letter-spacing="-1.5" fill="${e||"var(--ink)"}">${Math.round(t)}°</text>`;}).join("")}
+  ${rain.map((p,i)=>!p?"":i===rm?`<g color="var(--ink)">${umbAt(X(i)-52,294,1.25)}</g><text x="${X(i)+16}" y="319" text-anchor="middle" font-size="30" font-weight="500" fill="var(--ink)">${p}%</text>`:`<text x="${X(i)}" y="319" text-anchor="middle" font-size="24" fill="var(--ink)">${p}%</text>`).join("")}</svg>`;
 }
-const WEATHER={c1:chart,c2:columns,c3:days};
+// 5: 枠のない曲線。雨はカードの底にたまる水面
+function water(){
+  const id="w"+ ++uid,{v,hi,lo}=SPOTS(),X=h=>6+h*41.8,Y=t=>246-(t-1)/9*64,W=p=>356-p*1.25,top=peak(),m=R.indexOf(top);
+  const P=[...T.map((t,i)=>[X(i),Y(t)])],Q=[[-20,W(R[0])],...R.map((p,i)=>[X(i),W(p)]),[1060,W(R[24])]];
+  return `<svg width="1024" height="356" viewBox="0 0 1024 356" role="img" aria-label="これから24時間の気温と降水確率"><defs>${ramp(id,Y(10),Y(1))}
+    <linearGradient id="${id}r" x2="0" y2="1"><stop stop-color="var(--rain-bar)" stop-opacity=".95"/><stop offset="1" stop-color="var(--rain-bar)" stop-opacity=".45"/></linearGradient></defs>
+  ${top?`<path d="M${Q[0]}${spline(Q)}V360H-20Z" fill="url(#${id}r)"/>`:""}
+  ${HOURS.map(([h,t,ic])=>`<image href="${ICON}${icon(ic)}.svg" x="${X(h)-37}" y="10" width="74" height="74"/><text x="${X(h)}" y="104" text-anchor="middle" font-size="22" ${t.length>2?'font-weight="500" fill="var(--ink)"':'fill="var(--soft)"'}>${t.length>2?"29日":t+"時"}</text>`).join("")}
+  <path d="M-30 ${Y(T[0])}H${P[0][0]}${spline(P)}" fill="none" stroke="url(#${id})" stroke-width="5" stroke-linecap="round"/>
+  ${v.map((t,i)=>{const x=X(HOURS[i][0]),k=Math.floor(HOURS[i][0]),y=Y(T[k]+(T[k+1]-T[k])*(HOURS[i][0]-k)),e=i===hi?"var(--hi)":i===lo?"var(--lo)":"";return `<circle cx="${x}" cy="${y}" r="${e?9:6}" fill="${e||"var(--ink)"}" stroke="var(--card)" stroke-width="4"/><text x="${x+6}" y="${y-17}" text-anchor="middle" font-size="${e?68:42}" letter-spacing="-1.5" fill="${e||"var(--soft)"}">${Math.round(t)}°</text>`;}).join("")}
+  ${top?`<g color="var(--ink)">${umbAt(X(m+.5)-78,303,1.75)}</g><text x="${X(m+.5)+22}" y="340" text-anchor="middle" font-size="46" letter-spacing="-1" fill="var(--ink)">${top}%</text>`:`<g color="var(--muted)">${umbAt(26,306,1.4)}</g><text x="68" y="333" font-size="30" fill="var(--muted)">0%</text>`}</svg>`;
+}
+const WEATHER={c1:chart,c2:columns,c4:linked,c5:water};
 function planC(p){
   const cells=["日","月","火","水","木","金","土"].map(w=>`<i>${w}</i>`).join("")+"<span></span><span></span>"+Array.from({length:31},(_,i)=>`<span class="${i+1<28?"past":i+1===28?"on":""}">${i+1}</span>`).join("");
   return `<div class="left">
@@ -162,16 +175,16 @@ function planC(p){
   <div class="right"><div class="card pet"><img src="${PET}" alt=""></div><div class="card cal">${cells}</div></div>`;
 }
 const screen=(p,t)=>p==="now"?`<img src="current-${t}.webp" width="1524" height="1016" alt="現在の画面">`:`<div class="screen ${t}">${planC(p)}</div>`;
-const PLANS=[["c1","天気 1　曲線"],["c2","天気 2　時間の列"],["c3","天気 3　今日と明日"],["now","現在"]];
+const PLANS=[["c4","天気 4　列をつなぐ曲線"],["c5","天気 5　曲線と水面"],["c1","天気 1　曲線"],["c2","天気 2　時間の列"],["now","現在"]];
 const fit=()=>{document.querySelectorAll(".thumb").forEach(t=>t.firstElementChild.style.transform=`scale(${t.clientWidth/1524})`);
   const f=document.getElementById("full").firstElementChild;if(f){const k=Math.min(innerWidth/1524,innerHeight/1016);f.style.transform=`scale(${k})`;f.style.left=(innerWidth-1524*k)/2+"px";f.style.top=(innerHeight-1016*k)/2+"px";}};
 const open=(p,t)=>{const f=document.getElementById("full");f.innerHTML=screen(p,t);f.hidden=false;document.body.style.overflow="hidden";fit();};
 function draw(){
-  document.getElementById("bar").innerHTML="<span>運行状況</span>"+Object.entries(TRAFFIC).map(([k,v])=>`<button aria-pressed="${k===traffic}" data-t="${k}">${v[0]}</button>`).join("");
+  document.getElementById("bar").innerHTML="<span>運行状況</span>"+Object.entries(TRAFFIC).map(([k,v])=>`<button aria-pressed="${k===traffic}" data-t="${k}">${v[0]}</button>`).join("")+`<span style="margin-left:16px">天気</span>`+[["wet","雨の日"],["dry","晴れの日"]].map(([k,n])=>`<button aria-pressed="${k===sky}" data-sky="${k}">${n}</button>`).join("");
   document.getElementById("grid").innerHTML=PLANS.map(([p,n])=>`<section class="pair"><h2>${n}</h2>${["light","dark"].map(t=>`<div class="thumb" role="button" tabindex="0" aria-label="${n}を拡大" data-p="${p}" data-th="${t}">${screen(p,t)}</div>`).join("")}</section>`).join("");
   fit();
 }
-document.getElementById("bar").onclick=e=>{const t=e.target.dataset.t;if(t){traffic=t;draw();}};
+document.getElementById("bar").onclick=e=>{const {t,sky:k}=e.target.dataset;if(t)traffic=t;if(k){sky=k;R=RAIN[k];}if(t||k)draw();};
 const pick=e=>{const t=e.target.closest(".thumb");if(t)open(t.dataset.p,t.dataset.th);};
 document.getElementById("grid").onclick=pick;
 document.getElementById("grid").onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();pick(e);}};
