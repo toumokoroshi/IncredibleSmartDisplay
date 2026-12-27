@@ -59,6 +59,16 @@ describe("weatherInsights", () => {
     expect(getDailyJudgementSummary(summary, hourly)).toBe(expected);
   });
 
+  it("judges a day only by its own hours", () => {
+    const hourly: WeatherHourlyPoint[] = [
+      { precipitationMm: 0, tempC: 20, time: "2026-05-20T10:00" },
+      { precipitationMm: 3, tempC: 20, time: "2026-05-21T10:00" },
+    ];
+
+    expect(getDailyJudgementSummary({ date: "2026-05-20", label: "Today" }, hourly)).toBe("雨具なしでも心配なし");
+    expect(getDailyJudgementSummary({ date: "2026-05-21", label: "Tomorrow" }, hourly)).toBe("傘があると安心");
+  });
+
   it("returns an empty judgement without a summary", () => {
     expect(getDailyJudgementSummary()).toBe("");
   });
@@ -104,12 +114,12 @@ describe("getHourlyWeatherNote", () => {
       { precipitationProbabilityPercent: 10, tempC: 20, time: "2026-05-20T10:00:00+09:00", windSpeedKph: 40 },
       { precipitationProbabilityPercent: 60, tempC: 20, time: "2026-05-20T15:00:00+09:00" },
     ];
-    expect(getHourlyWeatherNote(hourly)).toBe("15時時以降 雨の可能性");
+    expect(getHourlyWeatherNote(hourly)).toBe("15時以降 雨の可能性");
   });
 
   it("reports a strong-wind hour when no rain is expected", () => {
     const hourly: WeatherHourlyPoint[] = [{ tempC: 20, time: "2026-05-20T12:00:00+09:00", windSpeedKph: 30 }];
-    expect(getHourlyWeatherNote(hourly)).toBe("12時時ごろ 風が強め");
+    expect(getHourlyWeatherNote(hourly)).toBe("12時ごろ 風が強め");
   });
 
   it("defaults to no notable change when neither rain nor wind trigger", () => {

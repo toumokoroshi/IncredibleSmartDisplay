@@ -3,6 +3,7 @@ import { useEffect, useRef, type ReactNode } from "react";
 
 import { MaterialSymbolIcon } from "../../components/MaterialSymbolIcon";
 import { WidgetFrame } from "../../components/WidgetFrame";
+import { useNow } from "../../hooks/useNow";
 import type { WidgetProps } from "../../types/widget";
 import { resolvePublicAssetPath } from "../../utils/publicAssetPath";
 import type { WeatherDailySummary, WeatherData, WeatherDisplayCondition, WeatherHourlyPoint, WeatherModifier, WeatherSettings, WeatherSunEventPoint, WeatherTimelinePoint } from "./types";
@@ -10,7 +11,7 @@ import { formatConditionLabel, getDisplayCondition, getKindLabel, getMeteoconsIc
 import { getDailySummaries } from "./weatherDaily";
 import { formatHour, formatMeters, formatMetersPerSecond, formatPercent, formatPrecipitation, formatTemp, formatTimelineTime, formatWindDirection, getSunEventLabel } from "./weatherFormatters";
 import { getDailyJudgementSummary, getDailyWeatherNote, getHourlyWeatherNote } from "./weatherInsights";
-import { buildWeatherTimeline, getCurrentHourlyIndex, getDayMarkerIndexes, getTimelineKey } from "./weatherTimeline";
+import { buildWeatherTimeline, getCurrentHourlyIndex, getDayMarkerIndexes, getTimelineKey, getUpcomingHours } from "./weatherTimeline";
 
 // Only the single large "now" icon animates. Many animated icons at once (the hourly table) repaint every frame and
 // make scrolling janky on the kiosk tablet. Both variants are built by scripts/build-meteocons.mjs.
@@ -34,19 +35,22 @@ export function WeatherWidget({ config, data, error, isEmpty, isHighlighted, sta
 }
 
 function WeatherQuickLook({ data }: { data: WeatherData }) {
+  const now = useNow();
+
   return (
     <div className="mt-4 grid min-h-0 flex-1 content-between gap-3 overflow-hidden" style={{ gridTemplateRows: "236fr 185fr 189fr" }}>
       <NowWeatherSummary data={data} iconSize={242} tempClassName="text-[3.75rem]" />
       <DailyWeatherSummary judgementHourly={data.hourlyForecast} showSummary summary={getDailySummaries(data)[0]} />
-      <NextHoursStrip hourly={data.hourlyForecast ?? []} iconSize={91} />
+      <NextHoursStrip hourly={getUpcomingHours(data.hourlyForecast ?? [], now)} iconSize={91} />
     </div>
   );
 }
 
 function WeatherDetail({ data }: { data: WeatherData }) {
+  const now = useNow();
   const hourly = data.hourlyForecast ?? [];
   const daily = getDailySummaries(data).slice(0, 2);
-  const hourlyNote = getHourlyWeatherNote(hourly);
+  const hourlyNote = getHourlyWeatherNote(getUpcomingHours(hourly, now));
 
   return (
     <div className="widget-detail-root weather-detail-root mt-3 grid min-h-0 flex-1 grid-rows-[minmax(0,1fr)_minmax(18rem,0.82fr)] gap-3 overflow-hidden">
@@ -60,7 +64,7 @@ function WeatherDetail({ data }: { data: WeatherData }) {
       </div>
 
       <div className="widget-scroll-region weather-detail-hourly min-h-0 overflow-hidden">
-        <HourlyForecastTable daily={daily} hourly={hourly} large note={hourlyNote} />
+        <HourlyForecastTable daily={daily} hourly={hourly} large note={hourlyNote} now={now} />
       </div>
     </div>
   );
@@ -271,9 +275,9 @@ function WeatherNote({ className = "", text }: { className?: string; text: strin
   );
 }
 
-function HourlyForecastTable({ daily, hourly, large = false, note = "" }: { daily: WeatherDailySummary[]; hourly: WeatherHourlyPoint[]; large?: boolean; note?: string }) {
+function HourlyForecastTable({ daily, hourly, large = false, note = "", now }: { daily: WeatherDailySummary[]; hourly: WeatherHourlyPoint[]; large?: boolean; note?: string; now: Date }) {
   const points = buildWeatherTimeline(hourly.slice(0, 48), daily);
-  const currentIndex = getCurrentHourlyIndex(points);
+  const currentIndex = getCurrentHourlyIndex(points, now);
   const dayMarkers = getDayMarkerIndexes(points);
   const scrollRef = useRef<HTMLDivElement>(null);
 
