@@ -276,7 +276,7 @@ body {
   pointer-events: auto;
 }
 
-.home-figure {
+.home-clock-time {
   padding-top: 14px;
   font-size: 176px;
   line-height: 0.82;
@@ -337,11 +337,6 @@ body {
   margin-left: 0.06em;
   font-size: 0.46em;
   letter-spacing: 0;
-}
-
-/* Keeps the unit clear of the refresh button even beside "-10". */
-.home-figure .temperature-unit {
-  font-size: 0.34em;
 }
 
 /* Shared by the hourly columns and the icons that name their rows. */

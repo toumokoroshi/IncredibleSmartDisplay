@@ -30,6 +30,7 @@ describe("WeatherWidget on the home screen", () => {
 
     expect(screen.getByText("23")).toBeInTheDocument();
     expect(screen.getByText("晴れ時々くもり")).toBeInTheDocument();
+    expect(screen.getByText("体感 25℃")).toBeInTheDocument();
     expect(screen.getByRole("img", { name: "これから24時間の予報。最高27℃、最低15℃、降水確率は最大35%" })).toBeInTheDocument();
     expect(screen.queryByText("Weather")).not.toBeInTheDocument();
     expect(screen.queryByText("更新遅延")).not.toBeInTheDocument();
