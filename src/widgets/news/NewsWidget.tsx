@@ -1,53 +1,35 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 
-import { MaterialSymbolIcon } from "../../components/MaterialSymbolIcon";
 import { StaleBadge } from "../../components/StaleBadge";
 import { WidgetFrame } from "../../components/WidgetFrame";
 import { useNow } from "../../hooks/useNow";
-import { formatDistanceToNowLabel, formatHourMinuteLabel as formatTime } from "../../utils/date";
 import type { WidgetProps } from "../../types/widget";
+import { formatDistanceToNowLabel } from "../../utils/date";
 import type { NewsData, NewsItem, NewsSettings } from "./types";
 
+// Longer summaries switch to a smaller size so that they still fit without scrolling.
+const longSummaryLength = 250;
+
 export function NewsWidget({ config, data, error, isEmpty, isHighlighted, status }: WidgetProps<NewsSettings, NewsData>) {
-  if (!isHighlighted) {
-    return (
-      <WidgetFrame cardPaddingClassName="p-0" error={error} hasData={data !== undefined} isEmpty={isEmpty} showHeading={false} showStaleBadge={false} status={status} title={config.title}>
-        {data ? <NewsHome data={data} isStale={status === "stale"} /> : null}
-      </WidgetFrame>
-    );
+  useNow();
+  const isStale = status === "stale";
+  const isReady = data !== undefined && !isEmpty && status !== "error" && status !== "loading";
+
+  if (isHighlighted && isReady) {
+    return <NewsDetail isStale={isStale} items={data.items.slice(0, config.settings?.maxItems ?? 5)} />;
   }
 
-  return (
-    <WidgetFrame
-      cardClassName="flex flex-col"
-      error={error}
-      hasData={data !== undefined}
-      headerExtra={
-        <div className="text-right text-xs font-semibold text-ink-muted">
-          {status === "stale" ? <StaleBadge /> : null}
-          {data?.generatedAt ? <p className="mt-1">更新 {formatTime(data.generatedAt)}</p> : null}
-        </div>
-      }
-      icon={<MaterialSymbolIcon name="newspaper" />}
-      isEmpty={isEmpty}
-      status={status}
-      title={config.title}
-    >
-      {data ? <NewsDetail data={data} maxItems={config.settings?.maxItems ?? 5} /> : null}
+  const frame = (
+    <WidgetFrame cardPaddingClassName="p-0" error={error} hasData={data !== undefined} isEmpty={isEmpty} showHeading={false} showStaleBadge={false} status={status} title={config.title}>
+      {data?.items[0] ? <NewsHome isStale={isStale} item={data.items[0]} /> : null}
     </WidgetFrame>
   );
+  return isHighlighted ? <div className="h-full pt-20">{frame}</div> : frame;
 }
 
-function NewsHome({ data, isStale }: { data: NewsData; isStale: boolean }) {
-  useNow();
-  const item = data.items[0];
-
-  if (!item) {
-    return null;
-  }
-
+function NewsHome({ isStale, item }: { isStale: boolean; item: NewsItem }) {
   return (
-    <div className="news-home grid h-full grid-cols-[minmax(0,1fr)_auto] items-center gap-8 px-7">
+    <div className="news-home grid h-full [overflow-wrap:anywhere] grid-cols-[minmax(0,1fr)_auto] items-center gap-8 px-7">
       <p className="line-clamp-2 text-balance text-[28px] font-medium leading-[1.35] text-ink">{item.title}</p>
       <div className="whitespace-nowrap text-right text-[20px] leading-[1.4] text-ink-muted">
         {item.source ? <p>{item.source}</p> : null}
@@ -57,124 +39,48 @@ function NewsHome({ data, isStale }: { data: NewsData; isStale: boolean }) {
   );
 }
 
-function NewsDetail({ data, maxItems }: { data: NewsData; maxItems: number }) {
-  const items = data.items.slice(0, Math.max(maxItems, 1));
-  const [topItem, ...remainingItems] = items;
-  const [expandedItem, setExpandedItem] = useState<NewsItem | null>(null);
+function NewsDetail({ isStale, items }: { isStale: boolean; items: NewsItem[] }) {
+  const [chosenId, setChosenId] = useState<string>();
+  // The chosen article can disappear with the next update.
+  const article = items.find(({ id }) => id === chosenId) ?? items[0];
 
-  if (!topItem) {
+  if (!article) {
     return null;
   }
 
   return (
-    <div className="widget-detail-root news-detail-root relative mt-4 grid min-h-0 flex-1 grid-cols-[1.05fr_0.95fr] grid-rows-[auto_minmax(0,1fr)] gap-4 overflow-hidden">
-      <div className="col-span-2 flex items-end justify-between gap-4 border-b border-line pb-3">
-        <div>
-          <p className="text-xs font-bold uppercase tracking-[0.18em] text-news">主要ニュース</p>
-          <h2 className="mt-1 text-3xl font-semibold leading-tight text-ink">ニュース クイックルック</h2>
-        </div>
-        <p className="shrink-0 text-sm font-semibold text-ink-muted">{items.length}件</p>
-      </div>
+    <div className="widget-detail-root news-detail-root grid h-full grid-cols-[572px_minmax(0,1fr)] gap-4 pt-20">
+      <ul className="widget-detail-list news-detail-list grid min-h-0 gap-2" style={{ gridTemplateRows: `repeat(${Math.max(items.length, 5)}, minmax(0, 1fr))` }}>
+        {items.map((item) => {
+          const isSelected = item === article;
 
-      <section
-        className="widget-detail-primary news-detail-featured grid min-h-0 cursor-pointer grid-rows-[auto_minmax(0,1fr)_auto] overflow-hidden rounded-lg border border-line bg-surface-raised p-5"
-        onClick={() => setExpandedItem(topItem)}
-      >
-        <div className="flex items-center gap-2">
-          <NewsCategoryLabel category={topItem.category ?? "主要"} />
-          <NewsMetaLine publishedAt={topItem.publishedAt} source={topItem.source} />
-          <span className="ml-auto shrink-0 text-sm font-extrabold text-news">タップで全文</span>
-        </div>
-        <div className="mt-5 min-h-0">
-          <h3 className="line-clamp-3 text-4xl font-semibold leading-tight text-ink">{topItem.title}</h3>
-          {topItem.summary ? <p className="mt-4 line-clamp-4 text-xl font-medium leading-relaxed text-ink-soft">{topItem.summary}</p> : null}
-        </div>
-        <p className="mt-5 border-t border-line pt-3 text-sm font-semibold text-ink-muted">
-          表示順はニュースサービス層で整理しています。
-        </p>
-      </section>
-
-      <section className="widget-detail-list news-detail-list min-h-0 overflow-hidden">
-        <div className="grid h-full min-h-0 grid-rows-[auto_minmax(0,1fr)]">
-          <h3 className="pb-2 text-lg font-semibold text-ink-soft">
-            最新ヘッドライン
-            <span className="ml-2 text-sm font-extrabold text-news">タップで全文表示</span>
-          </h3>
-          <ul className="grid min-h-0 gap-3 overflow-hidden">
-            {remainingItems.map((item) => (
-              <li
-                key={item.id}
-                className="widget-list-item grid min-h-[5.8rem] cursor-pointer grid-rows-[auto_minmax(0,1fr)_auto] rounded-lg border border-line bg-surface-sunken px-4 py-3"
-                onClick={() => setExpandedItem(item)}
-              >
-                <div className="flex items-center justify-between gap-3">
-                  <NewsCategoryLabel category={item.category ?? "ニュース"} />
-                  <NewsMetaLine publishedAt={item.publishedAt} source={item.source} />
-                </div>
-                <p className="mt-2 line-clamp-2 text-xl font-semibold leading-snug text-ink">{item.title}</p>
-                {item.summary ? <p className="mt-1 truncate text-sm font-medium text-ink-muted">{item.summary}</p> : null}
-              </li>
-            ))}
-          </ul>
-        </div>
-      </section>
-
-      {expandedItem ? <NewsSummaryOverlay key={expandedItem.id} item={expandedItem} onClose={() => setExpandedItem(null)} /> : null}
+          return (
+            <li key={item.id} className="min-h-0">
+              <button type="button" aria-pressed={isSelected} className={`grid h-full w-full content-center gap-1.5 overflow-hidden rounded-[28px] px-7 text-left ${isSelected ? "bg-surface" : ""}`} onClick={() => setChosenId(item.id)}>
+                <span className={`line-clamp-3 [overflow-wrap:anywhere] text-[27px] leading-[1.4] ${isSelected ? "font-medium" : ""}`}>{item.title}</span>
+                {item.publishedAt ? <span className="text-[20px] leading-[1.25] text-ink-muted">{formatDistanceToNowLabel(item.publishedAt)}</span> : null}
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+      <NewsArticle key={article.id} isStale={isStale} item={article} />
     </div>
   );
 }
 
-const SUMMARY_OVERLAY_AUTO_CLOSE_SEC = 20;
-
-function NewsSummaryOverlay({ item, onClose }: { item: NewsItem; onClose: () => void }) {
-  const [secondsLeft, setSecondsLeft] = useState(SUMMARY_OVERLAY_AUTO_CLOSE_SEC);
-
-  useEffect(() => {
-    const timer = setInterval(() => setSecondsLeft((value) => value - 1), 1000);
-    return () => clearInterval(timer);
-  }, []);
-
-  useEffect(() => {
-    if (secondsLeft <= 0) {
-      onClose();
-    }
-  }, [secondsLeft, onClose]);
+function NewsArticle({ isStale, item }: { isStale: boolean; item: NewsItem }) {
+  const summary = item.summary ?? "この記事の要約はありません。";
 
   return (
-    <div className="news-summary-overlay absolute inset-0 z-10 flex items-center justify-center bg-slate-900/45 p-8" onClick={onClose}>
-      <div
-        className="flex max-h-full w-full max-w-3xl flex-col overflow-hidden rounded-2xl bg-surface-raised p-6 shadow-2xl"
-        onClick={(event) => event.stopPropagation()}
-      >
-        <div className="flex shrink-0 items-center gap-2">
-          <NewsCategoryLabel category={item.category ?? "ニュース"} />
-          <NewsMetaLine publishedAt={item.publishedAt} source={item.source} />
-        </div>
-        <h3 className="mt-3 shrink-0 text-3xl font-bold leading-snug text-ink">{item.title}</h3>
-        <p className="widget-scroll-region mt-4 min-h-0 overflow-y-auto text-xl font-medium leading-relaxed text-ink-soft">
-          {item.summary ?? "この記事の要約はありません。"}
-        </p>
-        <div className="mt-6 flex shrink-0 items-center justify-between gap-4 border-t border-line pt-4">
-          <p className="text-sm font-semibold text-ink-muted">{`あと${Math.max(secondsLeft, 0)}秒で自動的に閉じます`}</p>
-          <button type="button" className="min-h-11 rounded-full bg-ink px-8 py-2 text-base font-bold text-surface" onClick={onClose}>
-            閉じる
-          </button>
-        </div>
+    <article className="widget-detail-primary widget-scroll-region news-detail-article min-h-0 overflow-y-auto [overflow-wrap:anywhere] rounded-[var(--radius-card)] bg-surface px-[52px] py-11">
+      <h2 className="text-[42px] font-medium leading-[1.4]">{item.title}</h2>
+      <div className="mb-[22px] mt-3.5 flex items-center gap-6 text-[24px] leading-[1.25] text-ink-muted">
+        {item.source ? <p>{item.source}</p> : null}
+        {item.publishedAt ? <p>{formatDistanceToNowLabel(item.publishedAt)}</p> : null}
+        {isStale ? <StaleBadge /> : null}
       </div>
-    </div>
+      <p className={`text-ink-soft ${summary.length > longSummaryLength ? "text-[25px] leading-[1.68]" : "text-[29px] leading-[1.8]"}`}>{summary}</p>
+    </article>
   );
-}
-
-function NewsCategoryLabel({ category }: { category: string }) {
-  return <span className="rounded-full bg-news-soft px-2.5 py-1 text-xs font-extrabold uppercase tracking-[0.08em] text-news">{category}</span>;
-}
-
-function NewsMetaLine({ publishedAt, source }: { publishedAt?: string; source?: string }) {
-  const parts = [source, publishedAt ? formatDistanceToNowLabel(publishedAt) : null].filter(Boolean);
-
-  if (parts.length === 0) {
-    return null;
-  }
-
-  return <p className="mt-2 text-base font-semibold text-ink-muted">{parts.join(" / ")}</p>;
 }

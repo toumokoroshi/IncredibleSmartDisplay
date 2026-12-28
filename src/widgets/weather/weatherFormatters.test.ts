@@ -1,16 +1,12 @@
 import { describe, expect, it } from "vitest";
 
-import type { WeatherTimelinePoint } from "./types";
 import {
-  formatHour,
   formatHourNumber,
   formatMeters,
-  formatMetersPerSecond,
   formatMinuteTime,
   formatPercent,
   formatPrecipitation,
   formatTemp,
-  formatTimelineTime,
   formatWindDirection,
   getSunEventLabel,
 } from "./weatherFormatters";
@@ -21,13 +17,12 @@ describe("weatherFormatters", () => {
     expect(formatTemp()).toBe("--℃");
     expect(formatPercent(54.4)).toBe("54%");
     expect(formatPercent()).toBe("--%");
-    expect(formatMetersPerSecond(36)).toBe("10 m/s");
-    expect(formatMetersPerSecond()).toBe("--");
     expect(formatMeters(18)).toBe("5m");
     expect(formatMeters()).toBe("--");
-    expect(formatPrecipitation(2)).toBe("2 mm");
-    expect(formatPrecipitation(2.25)).toBe("2.3 mm");
-    expect(formatPrecipitation()).toBe("--");
+    expect(formatPrecipitation(2)).toBe("2mm");
+    expect(formatPrecipitation(2.25)).toBe("2.3mm");
+    expect(formatPrecipitation(0)).toBe("");
+    expect(formatPrecipitation()).toBe("");
   });
 
   it("formats wind direction and sun event labels", () => {
@@ -40,19 +35,9 @@ describe("weatherFormatters", () => {
   });
 
   it("formats valid and invalid times", () => {
-    expect(formatHour("not-a-date")).toBe("--");
     expect(formatHourNumber("not-a-date")).toBe("--");
     expect(formatMinuteTime("not-a-date")).toBe("--");
-    expect(formatHour("2026-05-20T08:30:00+09:00")).not.toBe("--");
     expect(formatHourNumber("2026-05-20T08:30:00+09:00")).not.toBe("--");
     expect(formatMinuteTime("2026-05-20T08:30:00+09:00")).not.toBe("--");
-  });
-
-  it("formats timeline points by kind", () => {
-    const hourly: WeatherTimelinePoint = { kind: "hourly", point: { tempC: 22, time: "2026-05-20T08:00:00+09:00" } };
-    const sunEvent: WeatherTimelinePoint = { event: { event: "sunrise", time: "2026-05-20T04:32:00+09:00" }, kind: "sunEvent" };
-
-    expect(formatTimelineTime(hourly)).not.toBe("--");
-    expect(formatTimelineTime(sunEvent)).not.toBe("--");
   });
 });

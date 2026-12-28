@@ -86,18 +86,17 @@ describe("dashboard integration", () => {
 
     render(<App />);
 
-    expect(await screen.findByRole("button", { name: "Weather detail" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Traffic detail" })).toBeInTheDocument();
+    expect(await screen.findByRole("button", { name: "天気の詳細" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "交通の詳細" })).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole("button", { name: "Traffic detail" }));
+    fireEvent.click(screen.getByRole("button", { name: "交通の詳細" }));
     expect(await screen.findByRole("button", { name: "ホーム" })).toBeInTheDocument();
-    expect(screen.getByText(/Tokyo/)).toBeInTheDocument();
-    expect(screen.getByText("オンライン")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "天気の詳細" })).not.toBeInTheDocument();
 
     // Returning home pops the pushed history entry, so the mode change arrives
     // asynchronously via popstate.
     fireEvent.click(screen.getByRole("button", { name: "ホーム" }));
-    expect(await screen.findByRole("button", { name: "Weather detail" })).toBeInTheDocument();
+    expect(await screen.findByRole("button", { name: "天気の詳細" })).toBeInTheDocument();
   }, 10000);
 
   it("does not refetch when display mode changes", async () => {
@@ -106,13 +105,13 @@ describe("dashboard integration", () => {
 
     render(<App />);
 
-    await screen.findByRole("button", { name: "Traffic detail" });
+    await screen.findByRole("button", { name: "交通の詳細" });
     expect(trafficFetchCount).toBe(1);
 
-    fireEvent.click(screen.getByRole("button", { name: "Traffic detail" }));
+    fireEvent.click(screen.getByRole("button", { name: "交通の詳細" }));
     await screen.findByRole("button", { name: "ホーム" });
     fireEvent.click(screen.getByRole("button", { name: "ホーム" }));
-    await screen.findByRole("button", { name: "Traffic detail" });
+    await screen.findByRole("button", { name: "交通の詳細" });
 
     expect(trafficFetchCount).toBe(1);
   });
@@ -131,11 +130,11 @@ describe("dashboard integration", () => {
 
     render(<App />);
 
-    await screen.findByRole("button", { name: "Traffic detail" });
+    await screen.findByRole("button", { name: "交通の詳細" });
     expect(newsFetchCount).toBe(1);
     expect(trafficFetchCount).toBe(1);
 
-    fireEvent.click(screen.getByRole("button", { name: "Traffic detail" }));
+    fireEvent.click(screen.getByRole("button", { name: "交通の詳細" }));
     await screen.findByRole("button", { name: "ホーム" });
     fireEvent.click(screen.getByRole("button", { name: "更新" }));
 
@@ -143,7 +142,7 @@ describe("dashboard integration", () => {
     expect(newsFetchCount).toBe(1);
 
     fireEvent.click(screen.getByRole("button", { name: "ホーム" }));
-    await screen.findByRole("button", { name: "Traffic detail" });
+    await screen.findByRole("button", { name: "交通の詳細" });
     fireEvent.click(screen.getByRole("button", { name: "更新" }));
 
     await waitFor(() => expect(trafficFetchCount).toBe(3));

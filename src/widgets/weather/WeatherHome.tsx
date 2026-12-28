@@ -8,7 +8,8 @@ import type { WidgetProps } from "../../types/widget";
 import type { WeatherData, WeatherHourlyPoint, WeatherSettings } from "./types";
 import { formatConditionLabel, getDisplayCondition, getMeteoconsIconName, unavailableCondition } from "./weatherConditionDisplay";
 import { WeatherConditionIcon } from "./WeatherConditionIcon";
-import { formatDegrees } from "./weatherFormatters";
+import { celsius, formatTemp } from "./weatherFormatters";
+import { Temperature } from "./Temperature";
 import { buildHomeChart, chartHeight, chartWidth, type ChartColumn, type HomeChart, type RainBand } from "./weatherHomeChart";
 import { staticMeteoconsBaseUrl } from "./weatherIcons";
 
@@ -27,15 +28,15 @@ function CurrentWeather({ data, isStale }: { data: WeatherData; isStale: boolean
   const condition = getDisplayCondition(data);
 
   return (
-    // The right margin leaves room for the refresh button of HomeHeader, which lies over this row.
-    <div className="weather-home-now mr-16 grid grid-cols-[172px_auto] content-start gap-x-3.5 justify-self-end">
+    // The refresh button of HomeHeader lies over the top right corner of this row, above the small unit.
+    <div className="weather-home-now mr-2 grid grid-cols-[172px_auto] content-start gap-x-3.5 justify-self-end">
       {/* The animated icons carry a wide empty margin, so they are drawn past the box that their visible part fills. */}
       <div className="relative mt-0.5 h-[172px]">
         <div className="absolute -inset-8">
           <WeatherConditionIcon animated condition={condition} size={236} />
         </div>
       </div>
-      <p className="home-figure">{formatDegrees(data.currentTempC)}</p>
+      <Temperature className="home-figure" value={data.currentTempC} />
       <div className="mt-2.5 grid place-items-center">{isStale ? <StaleBadge /> : null}</div>
       <p className="mt-2.5 whitespace-nowrap text-[36px] leading-[1.25] text-ink-soft">{formatConditionLabel(condition)}</p>
     </div>
@@ -87,15 +88,18 @@ function ColumnHead({ column }: { column: ChartColumn }) {
 function TemperatureSpot({ spot }: { spot: ChartColumn["spot"] }) {
   const isExtreme = spot.extreme !== undefined;
   const color = spot.extreme === "high" ? "var(--temp-high)" : spot.extreme === "low" ? "var(--temp-low)" : undefined;
-  const label = formatDegrees(spot.tempC);
-  // Digits take a little over half their size. Keeps wide values such as -10° inside the card.
-  const halfWidth = (label.length * (isExtreme ? 68 : 42) * 0.58) / 2;
+  const label = String(Math.round(spot.tempC));
+  // Digits and the small unit take a little over half their size. Keeps wide values such as -10℃ inside the card.
+  const halfWidth = ((label.length + 1) * (isExtreme ? 68 : 42) * 0.58) / 2;
 
   return (
     <>
       <circle cx={spot.x} cy={spot.y} r={isExtreme ? 9 : 6} fill={color ?? "var(--ink)"} stroke="var(--surface)" strokeWidth="4" />
       <text x={Math.min(Math.max(spot.x + 6, halfWidth + 4), chartWidth - halfWidth - 4)} y={spot.y - 17} textAnchor="middle" fontSize={isExtreme ? 68 : 42} letterSpacing="-1.5" fill={color ?? "var(--ink-soft)"}>
         {label}
+        <tspan fontSize="60%" letterSpacing="0">
+          {celsius}
+        </tspan>
       </text>
     </>
   );
@@ -151,5 +155,5 @@ function RainBandMark({ band }: { band: RainBand }) {
 
 function describeChart(chart: HomeChart) {
   const rain = chart.maxRainPercent === undefined ? "降水確率は不明" : `降水確率は最大${chart.maxRainPercent}%`;
-  return `これから24時間の予報。最高${formatDegrees(chart.highTempC)}、最低${formatDegrees(chart.lowTempC)}、${rain}`;
+  return `これから24時間の予報。最高${formatTemp(chart.highTempC)}、最低${formatTemp(chart.lowTempC)}、${rain}`;
 }

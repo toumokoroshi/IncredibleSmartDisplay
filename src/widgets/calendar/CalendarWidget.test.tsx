@@ -41,13 +41,13 @@ describe("CalendarWidget", () => {
     expect(screen.queryByText("Calendar")).not.toBeInTheDocument();
   });
 
-  it("keeps the highlighted detail layout useful without private calendar data", () => {
+  it("shows this month and the next two in detail", () => {
+    vi.setSystemTime(new Date("2026-11-30T08:00:00.000+09:00"));
     render(<CalendarWidget config={calendarConfig} data={{ items: [] }} isEmpty={false} isHighlighted status="success" />);
 
-    expect(screen.getByText("今日と今週")).toBeInTheDocument();
-    expect(screen.getByText("5月31日")).toBeInTheDocument();
-    expect(screen.getByText("明日: 6月1日(月)")).toBeInTheDocument();
-    expect(screen.queryByText("今後の予定はありません")).not.toBeInTheDocument();
+    expect(screen.getAllByRole("heading").map((heading) => heading.textContent)).toEqual(["11月", "12月", "1月"]);
+    expect(within(screen.getByRole("group", { name: "2026年11月" })).getByText("30")).toHaveAttribute("aria-current", "date");
+    expect(within(screen.getByRole("group", { name: "2027年1月" })).getByText("31")).not.toHaveAttribute("aria-current");
   });
 
   it("shows reauthentication inside the dashboard for private access errors", () => {

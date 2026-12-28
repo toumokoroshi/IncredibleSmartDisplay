@@ -1,8 +1,7 @@
-﻿import type { DashboardConfig } from "../types/dashboard";
+import type { DashboardConfig } from "../types/dashboard";
 
 export const dashboardConfig: DashboardConfig = {
   app: {
-    locationName: "Tokyo",
     defaultDisplayMode: "home",
     autoReload: {
       enabled: true,
@@ -19,7 +18,7 @@ export const dashboardConfig: DashboardConfig = {
     {
       id: "weather-main",
       type: "weather",
-      title: "Weather",
+      title: "天気",
       enabled: true,
       refreshIntervalSec: 1800,
       order: 1,
@@ -37,7 +36,7 @@ export const dashboardConfig: DashboardConfig = {
     {
       id: "calendar-main",
       type: "calendar",
-      title: "Calendar",
+      title: "カレンダー",
       enabled: true,
       refreshIntervalSec: 600,
       order: 2,
@@ -67,7 +66,7 @@ export const dashboardConfig: DashboardConfig = {
     {
       id: "traffic-main",
       type: "traffic",
-      title: "Traffic",
+      title: "交通",
       enabled: true,
       refreshIntervalSec: 300,
       order: 3,
@@ -88,7 +87,7 @@ export const dashboardConfig: DashboardConfig = {
     {
       id: "news-main",
       type: "news",
-      title: "News",
+      title: "ニュース",
       enabled: true,
       refreshIntervalSec: 1800,
       order: 4,

@@ -32,51 +32,56 @@ const checks = [
     openSelector: ".widget-weather .widget-detail-touch-target",
     rules: [
       { selector: ".widget-detail-root.weather-detail-root" },
-      { selector: ".widget-detail-primary.weather-detail-top" },
-      { selector: ".widget-detail-secondary.weather-detail-daily-stack" },
+      { selector: ".detail-header" },
       { selector: ".weather-detail-now" },
-      { selector: ".weather-detail-daily" },
-      { selector: ".weather-detail-note" },
+      { selector: ".widget-detail-primary.weather-detail-day" },
+      { selector: ".weather-detail-day > div" },
+      { selector: ".widget-detail-list.weather-detail-week" },
+      { selector: ".weather-detail-week li:last-child > button" },
       { allowHorizontalOverflow: true, selector: ".widget-scroll-region.weather-detail-hourly" },
     ],
+    // Choosing a day has to scroll the hours to it.
+    afterDefaultCheck: async (client) => {
+      await evaluate(client, "document.querySelector('.weather-detail-week li:last-child > button').click()");
+      await waitForExpression(client, "document.querySelector('.weather-detail-hourly').scrollLeft > 5000", "the hours of the last day");
+      return [{ selector: ".weather-detail-week li:last-child > button[aria-pressed=true]" }, { selector: ".weather-detail-day > div" }];
+    },
   },
   {
     name: "calendar detail",
     openSelector: ".widget-calendar .widget-detail-touch-target",
     rules: [
       { selector: ".widget-detail-root.calendar-detail-root" },
-      { selector: ".widget-detail-primary.calendar-detail-next" },
-      { selector: ".widget-detail-secondary.calendar-detail-summary" },
-      { selector: ".widget-detail-list.calendar-detail-week" },
+      { selector: ".widget-detail-primary.calendar-detail-month" },
+      { selector: ".widget-detail-secondary.calendar-detail-next-month" },
+      { selector: ".widget-detail-secondary.calendar-detail-next-month:last-child" },
     ],
-    afterDefaultCheck: async (client) => {
-      await evaluate(client, "Array.from(document.querySelectorAll('button')).find((button) => button.textContent?.trim() === '月')?.click()");
-      await waitForSelector(client, ".calendar-detail-month");
-      await new Promise((resolve) => setTimeout(resolve, 150));
-      return [
-        { selector: ".widget-detail-root.calendar-detail-root" },
-        { selector: ".widget-detail-list.calendar-detail-month" },
-        { selector: ".widget-detail-secondary.calendar-detail-selected-day" },
-      ];
-    },
   },
   {
     name: "traffic detail",
     openSelector: ".widget-traffic .widget-detail-touch-target",
     rules: [
       { selector: ".widget-detail-root.traffic-detail-root" },
-      { selector: ".widget-detail-secondary.traffic-detail-summary" },
-      { selector: ".widget-detail-primary.traffic-detail-impact" },
-      { selector: ".widget-detail-list.traffic-detail-lines" },
+      { selector: ".traffic-detail-line:nth-child(1)" },
+      { selector: ".traffic-detail-line:nth-child(2)" },
+      { selector: ".traffic-detail-line:nth-child(3)" },
+    ],
+  },
+  {
+    name: "news detail",
+    openSelector: ".widget-news .widget-detail-touch-target",
+    rules: [
+      { selector: ".widget-detail-root.news-detail-root" },
+      { selector: ".widget-detail-list.news-detail-list" },
+      { selector: ".news-detail-list li:first-child > button" },
+      { selector: ".news-detail-list li:last-child > button" },
+      { selector: ".widget-detail-primary.news-detail-article" },
     ],
   },
   {
     name: "pet photo detail",
     openSelector: ".widget-petPhoto .widget-detail-touch-target",
-    rules: [
-      { selector: ".widget-detail-root.petPhoto-detail-root" },
-      { selector: ".widget-detail-primary.petPhoto-detail-media" },
-    ],
+    rules: [{ selector: ".widget-detail-root.petPhoto-detail-root" }, { selector: ".detail-header" }],
   },
 ];
 
@@ -272,16 +277,19 @@ async function evaluate(client, expression) {
   return result.result.value;
 }
 
-async function waitForSelector(client, selector) {
+async function waitForExpression(client, expression, description) {
   const deadline = Date.now() + 10000;
   while (Date.now() < deadline) {
-    const exists = await evaluate(client, `Boolean(document.querySelector(${JSON.stringify(selector)}))`);
-    if (exists) {
+    if (await evaluate(client, `Boolean(${expression})`)) {
       return;
     }
     await new Promise((resolve) => setTimeout(resolve, 100));
   }
-  throw new Error(`Timed out waiting for selector: ${selector}`);
+  throw new Error(`Timed out waiting for ${description}`);
+}
+
+function waitForSelector(client, selector) {
+  return waitForExpression(client, `document.querySelector(${JSON.stringify(selector)})`, `selector: ${selector}`);
 }
 
 async function assertViewportMetrics(client, viewport) {

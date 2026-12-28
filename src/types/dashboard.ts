@@ -12,7 +12,6 @@ export type HeaderStatus = {
 
 export type DashboardConfig = {
   app: {
-    locationName: string;
     defaultDisplayMode: DisplayMode;
     autoReload: {
       enabled: boolean;

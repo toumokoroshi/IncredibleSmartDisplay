@@ -85,6 +85,39 @@ describe("createWeatherService", () => {
     });
   });
 
+  it("asks for eight days", async () => {
+    vi.mocked(fetch).mockResolvedValueOnce({ json: async () => openMeteoPayload, ok: true, status: 200 } as Response);
+    await createWeatherService().fetch(openMeteoSettings);
+
+    expect(new URL(String(vi.mocked(fetch).mock.calls[0]?.[0])).searchParams.get("forecast_days")).toBe("8");
+  });
+
+  it("keeps the complete days when a later one has gaps", async () => {
+    const days = <T>(first: T, second: T, third: T | null) => [first, second, third];
+    const payload = {
+      ...openMeteoPayload,
+      daily: {
+        ...Object.fromEntries(Object.entries(openMeteoPayload.daily).map(([key, values]) => [key, days(values[0], values[1], values[1] ?? null)])),
+        time: ["2026-05-30", "2026-05-31", "2026-06-01"],
+        uv_index_max: [6.1, 7.2, null],
+      },
+      hourly: { ...openMeteoPayload.hourly, precipitation: [0, null] },
+    };
+    vi.mocked(fetch).mockResolvedValueOnce({ json: async () => payload, ok: true, status: 200 } as Response);
+
+    const data = await createWeatherService().fetch(openMeteoSettings);
+
+    expect(data.dailyForecast?.map(({ date }) => date)).toEqual(["2026-05-30", "2026-05-31"]);
+    expect(data.hourlyForecast).toHaveLength(1);
+  });
+
+  it("rejects a forecast without today and tomorrow", async () => {
+    const payload = { ...openMeteoPayload, daily: { ...openMeteoPayload.daily, temperature_2m_max: [23.2, null] } };
+    vi.mocked(fetch).mockResolvedValueOnce({ json: async () => payload, ok: true, status: 200 } as Response);
+
+    await expect(createWeatherService().fetch(openMeteoSettings)).rejects.toMatchObject({ code: "DATA_INVALID" });
+  });
+
   it("rejects Open-Meteo failures instead of silently returning mock data", async () => {
     vi.mocked(fetch).mockResolvedValueOnce({
       ok: false,

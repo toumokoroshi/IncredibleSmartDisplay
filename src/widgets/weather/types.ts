@@ -25,12 +25,3 @@ export type WeatherSunEventPoint = {
   time: string;
   event: "sunrise" | "sunset";
 };
-
-export type WeatherTimelinePoint =
-  | { kind: "hourly"; point: WeatherHourlyPoint }
-  | { event: WeatherSunEventPoint; kind: "sunEvent"; reference?: WeatherHourlyPoint };
-
-export type WeatherInsight = {
-  badge: string;
-  label: string;
-};
