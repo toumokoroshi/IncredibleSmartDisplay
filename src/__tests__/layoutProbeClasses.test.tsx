@@ -133,40 +133,40 @@ const stocksConfig: WidgetConfig<StocksSettings> = {
   },
 };
 
+// The mock forecast is of a fixed day, and the detail leaves out what has passed.
+const currentWeatherData = {
+  ...mockWeatherData,
+  hourlyForecast: mockWeatherData.hourlyForecast?.map((point, index) => ({ ...point, time: new Date(Date.now() + index * 60 * 60 * 1000).toISOString() })),
+};
+
 describe("layout measurement probes", () => {
   it("exposes stable probes on weather detail layout", () => {
-    const { container } = render(<WeatherWidget config={weatherConfig} data={mockWeatherData} isEmpty={false} isHighlighted status="success" />);
+    const { container } = render(<WeatherWidget config={weatherConfig} data={currentWeatherData} isEmpty={false} isHighlighted status="success" />);
 
     expectProbe(container, ".widget-detail-root.weather-detail-root");
-    expectProbe(container, ".widget-detail-primary.weather-detail-top");
-    expectProbe(container, ".widget-detail-secondary.weather-detail-daily-stack");
     expectProbe(container, ".weather-detail-now");
-    expectProbe(container, ".weather-detail-daily");
-    expectProbe(container, ".weather-detail-note");
+    expectProbe(container, ".widget-detail-primary.weather-detail-day");
+    expectProbe(container, ".widget-detail-list.weather-detail-week");
     expectProbe(container, ".widget-scroll-region.weather-detail-hourly");
   });
 
   it("exposes stable probes on all highlighted widget layouts", () => {
     const calendar = render(<CalendarWidget config={calendarConfig} data={mockCalendarData} isEmpty={false} isHighlighted status="success" />);
     expectProbe(calendar.container, ".widget-detail-root.calendar-detail-root");
-    expectProbe(calendar.container, ".widget-detail-primary.calendar-detail-next");
-    expectProbe(calendar.container, ".widget-detail-secondary.calendar-detail-summary");
-    expectProbe(calendar.container, ".widget-detail-list.calendar-detail-week");
+    expectProbe(calendar.container, ".widget-detail-primary.calendar-detail-month");
+    expectProbe(calendar.container, ".widget-detail-secondary.calendar-detail-next-month");
 
     const traffic = render(<TrafficWidget config={trafficConfig} data={trafficData} isEmpty={false} isHighlighted status="success" />);
     expectProbe(traffic.container, ".widget-detail-root.traffic-detail-root");
-    expectProbe(traffic.container, ".widget-detail-secondary.traffic-detail-summary");
-    expectProbe(traffic.container, ".widget-detail-primary.traffic-detail-impact");
-    expectProbe(traffic.container, ".widget-detail-list.traffic-detail-lines");
+    expectProbe(traffic.container, ".widget-detail-list .traffic-detail-line");
 
     const news = render(<NewsWidget config={newsConfig} data={mockNewsData} isEmpty={false} isHighlighted status="success" />);
     expectProbe(news.container, ".widget-detail-root.news-detail-root");
-    expectProbe(news.container, ".widget-detail-primary.news-detail-featured");
+    expectProbe(news.container, ".widget-detail-primary.news-detail-article");
     expectProbe(news.container, ".widget-detail-list.news-detail-list");
 
     const petPhoto = render(<PetPhotoWidget config={petPhotoConfig} data={petPhotoData} isEmpty={false} isHighlighted status="success" />);
     expectProbe(petPhoto.container, ".widget-detail-root.petPhoto-detail-root");
-    expectProbe(petPhoto.container, ".widget-detail-primary.petPhoto-detail-media");
 
     const stocks = render(<StocksWidget config={stocksConfig} data={mockStocksData} isEmpty={false} isHighlighted status="success" />);
     expectProbe(stocks.container, ".widget-detail-root.stocks-detail-root");

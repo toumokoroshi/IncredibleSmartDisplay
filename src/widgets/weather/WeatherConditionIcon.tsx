@@ -1,31 +1,26 @@
+import { Play } from "lucide-react";
+
 import type { WeatherDisplayCondition } from "./types";
-import { formatConditionLabel, getKindLabel, getMeteoconsIconName } from "./weatherConditionDisplay";
+import { formatConditionLabel, getMeteoconsIconName } from "./weatherConditionDisplay";
 import { animatedMeteoconsBaseUrl, staticMeteoconsBaseUrl } from "./weatherIcons";
 
+// "Clear, then rain" is two icons with an arrow between them; "clear with occasional rain" is two overlapping icons.
 export function WeatherConditionIcon({ animated = false, condition, size }: { animated?: boolean; condition: WeatherDisplayCondition; size: number }) {
-  const primaryIconName = getMeteoconsIconName(condition.kind, condition.isDaytime);
-  const secondaryKind = condition.secondaryKind;
-  const secondaryIconName = secondaryKind ? getMeteoconsIconName(secondaryKind, condition.isDaytime) : undefined;
+  const { isDaytime, kind, secondaryKind, transition } = condition;
+  const label = formatConditionLabel(condition);
+  const primary = <WeatherIconImage animated={animated} iconName={getMeteoconsIconName(kind, isDaytime)} label={label} size={size} />;
 
-  if (condition.transition === "stable" || secondaryKind === undefined || !secondaryIconName) {
-    return <WeatherIconImage animated={animated} iconName={primaryIconName} label={condition.label} size={size} />;
+  if (transition === "stable" || secondaryKind === undefined) {
+    return primary;
   }
 
-  if (condition.transition === "then") {
-    return (
-      <div className="flex items-center gap-1" aria-label={formatConditionLabel(condition)}>
-        <WeatherIconImage animated={animated} iconName={primaryIconName} label={condition.label} size={Math.round(size * 0.7)} />
-        <span className="text-xl font-semibold text-ink-muted">-&gt;</span>
-        <WeatherIconImage animated={animated} iconName={secondaryIconName} label={getKindLabel(secondaryKind)} size={Math.round(size * 0.7)} />
-      </div>
-    );
-  }
-
+  const isSequence = transition === "then";
   return (
-    <div className="relative" aria-label={formatConditionLabel(condition)}>
-      <WeatherIconImage animated={animated} iconName={primaryIconName} label={condition.label} size={size} />
-      <div className="absolute -bottom-1 -right-2 rounded-full bg-surface-raised/90 p-1 shadow-sm">
-        <WeatherIconImage animated={animated} iconName={secondaryIconName} label={getKindLabel(secondaryKind)} size={Math.round(size * 0.44)} />
+    <div className="flex shrink-0 items-center">
+      {primary}
+      {isSequence ? <Play aria-hidden="true" className="mx-0.5 shrink-0 text-ink-muted" fill="currentColor" size={18} strokeWidth={0} /> : null}
+      <div style={isSequence ? undefined : { marginLeft: size * -0.3 }}>
+        <WeatherIconImage animated={animated} iconName={getMeteoconsIconName(secondaryKind, isDaytime)} label="" size={size} />
       </div>
     </div>
   );
@@ -37,7 +32,7 @@ export function WeatherIconImage({ animated = false, iconName, label, size }: { 
       alt={label}
       height={size}
       src={`${animated ? animatedMeteoconsBaseUrl : staticMeteoconsBaseUrl}/${iconName}.svg`}
-      style={{ height: size, width: size }}
+      style={{ height: size, maxWidth: "none", width: size }}
       width={size}
     />
   );

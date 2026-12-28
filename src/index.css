@@ -14,52 +14,39 @@
   --color-app: var(--app);
   --color-surface: var(--surface);
   --color-surface-sunken: var(--surface-sunken);
-  --color-surface-raised: var(--surface-raised);
+  --color-surface-night: var(--surface-night);
   --color-control: var(--control);
-  --color-media: var(--media);
   --color-line: var(--line);
-  --color-line-strong: var(--line-strong);
   --color-ink: var(--ink);
   --color-ink-soft: var(--ink-soft);
   --color-ink-muted: var(--ink-muted);
   --color-accent: var(--accent);
   --color-accent-soft: var(--accent-soft);
-  --color-accent-strong: var(--accent-strong);
   --color-on-accent: var(--on-accent);
   --color-temp-high: var(--temp-high);
   --color-temp-low: var(--temp-low);
   --color-rain: var(--rain);
   --color-ok: var(--ok);
-  --color-ok-soft: var(--ok-soft);
-  --color-ok-bar: var(--ok-bar);
   --color-warn: var(--warn);
   --color-warn-soft: var(--warn-soft);
-  --color-warn-bar: var(--warn-bar);
   --color-warn-fill: var(--warn-fill);
   --color-on-warn-fill: var(--on-warn-fill);
   --color-alert: var(--alert);
-  --color-alert-soft: var(--alert-soft);
-  --color-alert-bar: var(--alert-bar);
   --color-alert-fill: var(--alert-fill);
   --color-on-alert-fill: var(--on-alert-fill);
   --color-neutral: var(--neutral);
-  --color-neutral-soft: var(--neutral-soft);
   --color-neutral-bar: var(--neutral-bar);
   --color-neutral-fill: var(--neutral-fill);
   --color-on-neutral-fill: var(--on-neutral-fill);
-  --color-news: var(--identity-news-icon);
-  --color-news-soft: var(--identity-news-icon-bg);
 }
 
 :root {
   --app: #f0f4f9;
   --surface: #ffffff;
   --surface-sunken: #f0f4f9;
-  --surface-raised: #ffffff;
+  --surface-night: #e2e9f2;
   --control: #e2e8f1;
-  --media: #ffffff;
   --line: #e1e5ea;
-  --line-strong: #c4c9d0;
 
   --ink: #1f1f1f;
   --ink-soft: #444746;
@@ -67,7 +54,6 @@
 
   --accent: #0b57d0;
   --accent-soft: #d3e3fd;
-  --accent-strong: #0b57d0;
   --on-accent: #ffffff;
 
   --temp-high: #b3470f;
@@ -76,64 +62,26 @@
 
   /* *-soft with its own color as text is for small marks. *-fill floods a whole tile and needs on-*-fill text. */
   --ok: #146c2e;
-  --ok-soft: #c4eed0;
-  --ok-bar: #146c2e;
   --warn: #7a4a00;
   --warn-soft: #ffefc9;
-  --warn-bar: #c77700;
   --warn-fill: #ffdf99;
   --on-warn-fill: #5b3f00;
   --alert: #b3261e;
-  --alert-soft: #f9dedc;
-  --alert-bar: #b3261e;
   --alert-fill: #b3261e;
   --on-alert-fill: #ffffff;
   --neutral: #444746;
-  --neutral-soft: #e3e7ec;
   --neutral-bar: #8e9399;
   --neutral-fill: #e3e7ec;
   --on-neutral-fill: #444746;
 
   color-scheme: light;
-  --panel-stroke: #e1e5ea;
   --radius-card: 32px;
-  --clock-size: 60px;
-  --clock-weight: 400;
   --body-letter-spacing: -0.01em;
   --heading-icon-size: 2.25rem;
   --heading-icon-color: var(--surface);
   --heading-icon-bg: #4285f4;
   --heading-icon-border: rgba(66, 133, 244, 0.22);
   --heading-icon-radius: 999px;
-
-  /* Widget identity colors: which card this is. Kept out of the red/amber/emerald
-     family so a widget's own color never reads as a status signal (see Traffic,
-     which uses that family for line status badges). */
-  --identity-weather-icon: #1a73e8;
-  --identity-weather-icon-bg: #e8f0fe;
-  --identity-weather-icon-border: #d2e3fc;
-
-  --identity-calendar-border: #7c6fe0;
-  --identity-calendar-icon: #5b4fc4;
-  --identity-calendar-icon-bg: #eeecfd;
-  --identity-calendar-icon-border: #ddd8fb;
-
-  --identity-news-icon: #12766a;
-  --identity-news-icon-bg: #e1f5f2;
-  --identity-news-icon-border: #c9ebe6;
-
-  --identity-traffic-border: #64748b;
-  --identity-traffic-icon: #475569;
-  --identity-traffic-icon-bg: #eef2f7;
-  --identity-traffic-icon-border: #e2e8f0;
-
-  --identity-stocks-icon: #9d3f5c;
-  --identity-stocks-icon-bg: #fbe9ee;
-  --identity-stocks-icon-border: #f3d3dd;
-
-  --identity-petphoto-icon: #be185d;
-  --identity-petphoto-icon-bg: #fce7f3;
-  --identity-petphoto-icon-border: #f9d0e3;
 
   color: var(--ink);
   background: var(--app);
@@ -153,11 +101,9 @@
   --app: #131314;
   --surface: #1e1f20;
   --surface-sunken: #2a2c2e;
-  --surface-raised: #333537;
+  --surface-night: #252628;
   --control: #333537;
-  --media: #1e1f20;
   --line: #3c4043;
-  --line-strong: #5f6368;
 
   --ink: #e3e3e3;
   --ink-soft: #c4c7c5;
@@ -165,7 +111,6 @@
 
   --accent: #a8c7fa;
   --accent-soft: #1f3a68;
-  --accent-strong: #a8c7fa;
   --on-accent: #062e6f;
 
   --temp-high: #ffb68e;
@@ -173,51 +118,18 @@
   --rain: #a8c7fa;
 
   --ok: #8fd8a0;
-  --ok-soft: #0f3d1f;
-  --ok-bar: #8fd8a0;
   --warn: #ffdf99;
   --warn-soft: #4a3800;
-  --warn-bar: #f2b84b;
   --warn-fill: #5a4300;
   --on-warn-fill: #ffdf99;
   --alert: #f2b8b5;
-  --alert-soft: #601410;
-  --alert-bar: #f2b8b5;
   --alert-fill: #f2b8b5;
   --on-alert-fill: #601410;
   --neutral: #c4c7c5;
-  --neutral-soft: #3c4043;
   --neutral-bar: #8e9399;
   --neutral-fill: #333537;
   --on-neutral-fill: #c4c7c5;
 
-  --panel-stroke: #3c4043;
-
-  --identity-weather-icon: #a5c5fa;
-  --identity-weather-icon-bg: rgba(138, 180, 248, 0.16);
-  --identity-weather-icon-border: rgba(138, 180, 248, 0.34);
-
-  --identity-calendar-border: #9488ea;
-  --identity-calendar-icon: #beb4f8;
-  --identity-calendar-icon-bg: rgba(167, 157, 240, 0.16);
-  --identity-calendar-icon-border: rgba(167, 157, 240, 0.34);
-
-  --identity-news-icon: #7cdccd;
-  --identity-news-icon-bg: rgba(63, 179, 162, 0.15);
-  --identity-news-icon-border: rgba(63, 179, 162, 0.34);
-
-  --identity-traffic-border: #7d8ba1;
-  --identity-traffic-icon: #aeb9cc;
-  --identity-traffic-icon-bg: rgba(148, 163, 184, 0.14);
-  --identity-traffic-icon-border: rgba(148, 163, 184, 0.32);
-
-  --identity-stocks-icon: #f0a8bd;
-  --identity-stocks-icon-bg: rgba(199, 123, 147, 0.16);
-  --identity-stocks-icon-border: rgba(199, 123, 147, 0.34);
-
-  --identity-petphoto-icon: #f6accb;
-  --identity-petphoto-icon-bg: rgba(236, 127, 163, 0.15);
-  --identity-petphoto-icon-border: rgba(236, 127, 163, 0.34);
 }
 
 * {
@@ -253,20 +165,98 @@ body {
   padding: 32px;
 }
 
+/* The header lies over the top 64px of the detail, so that the weather can put the current weather beside the clock.
+   The other details leave that row empty themselves. */
 .dashboard-grid.is-detail {
+  grid-template-rows: minmax(0, 1fr);
   grid-template-columns: minmax(0, 1fr);
-  grid-template-rows: 14fr 86fr;
-  grid-template-areas:
-    "header"
-    "detail";
-  gap: 1rem;
-  max-width: 1532px;
-  padding: 1rem;
+  max-width: 1524px;
+  padding: 32px;
 }
 
-.dashboard-header {
-  grid-area: header;
-  overflow: hidden;
+.detail-header,
+.widget-slot.is-detail {
+  grid-row: 1;
+  grid-column: 1;
+}
+
+.detail-header {
+  z-index: 20;
+  display: flex;
+  gap: 20px;
+  align-items: center;
+  height: 64px;
+  line-height: 1.25;
+  pointer-events: none;
+}
+
+.detail-clock {
+  display: flex;
+  gap: 20px;
+  align-items: center;
+  white-space: nowrap;
+}
+
+.detail-clock-time {
+  font-size: 52px;
+  line-height: 1;
+  letter-spacing: -0.03em;
+}
+
+.detail-clock-date {
+  color: var(--ink-soft);
+  font-size: 28px;
+}
+
+.detail-header-end {
+  display: flex;
+  gap: 24px;
+  align-items: center;
+  margin-left: auto;
+}
+
+/* The photo takes the full height, so its header becomes a column beside it. A photo is chosen by the date, so there
+   is nothing to refresh. */
+.dashboard-grid.is-detail.detail-petPhoto {
+  grid-template-columns: 384px minmax(0, 1fr);
+  column-gap: 16px;
+}
+
+.detail-petPhoto > .widget-slot {
+  grid-column: 2;
+}
+
+.detail-petPhoto > .detail-header {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  justify-items: start;
+  height: 100%;
+}
+
+.detail-petPhoto .detail-clock {
+  display: block;
+  grid-row: 3;
+}
+
+.detail-petPhoto .detail-clock-time {
+  font-size: 132px;
+  line-height: 0.9;
+  letter-spacing: -0.045em;
+}
+
+.detail-petPhoto .detail-clock-date {
+  margin-top: 20px;
+  font-size: 34px;
+}
+
+.detail-petPhoto .detail-header-end {
+  grid-row: 2;
+  align-self: end;
+  margin-left: 0;
+}
+
+.detail-petPhoto .header-refresh {
+  display: none;
 }
 
 /* Lies over the weather slot, which spans the same rows to put the current weather beside the clock. */
@@ -281,7 +271,8 @@ body {
   pointer-events: none;
 }
 
-.home-header > * {
+.home-header > *,
+.detail-header button {
   pointer-events: auto;
 }
 
@@ -318,10 +309,6 @@ body {
   grid-column: 2;
 }
 
-.widget-slot.is-detail {
-  grid-area: detail;
-}
-
 .widget-touch-wrapper {
   position: relative;
   min-height: 0;
@@ -346,35 +333,28 @@ body {
   outline-offset: 3px;
 }
 
-.weather-hourly-scroll {
-  overscroll-behavior-x: contain;
-  touch-action: pan-x;
-  scrollbar-color: color-mix(in srgb, var(--ink-muted) 32%, transparent) transparent;
-  scrollbar-width: thin;
+.temperature-unit {
+  margin-left: 0.06em;
+  font-size: 0.46em;
+  letter-spacing: 0;
 }
 
-.weather-hourly-scroll::-webkit-scrollbar {
-  height: 6px;
+/* Keeps the unit clear of the refresh button even beside "-10". */
+.home-figure .temperature-unit {
+  font-size: 0.34em;
 }
 
-.weather-hourly-scroll::-webkit-scrollbar-track {
-  background: transparent;
+/* Shared by the hourly columns and the icons that name their rows. */
+.weather-hour-grid {
+  display: grid;
+  grid-template-rows: 72px 88px 76px 60px 40px 68px minmax(0, 1fr);
+  align-items: center;
+  padding-bottom: 22px;
 }
 
-.weather-hourly-scroll::-webkit-scrollbar-thumb {
-  background: color-mix(in srgb, var(--ink-muted) 24%, transparent);
-  border-radius: 999px;
-}
-
-.weather-hourly-scroll:hover::-webkit-scrollbar-thumb {
-  background: color-mix(in srgb, var(--ink-muted) 38%, transparent);
-}
-
-.app-clock {
-  color: var(--ink);
-  font-size: var(--clock-size);
-  font-weight: var(--clock-weight);
-  letter-spacing: -0.04em;
+.widget-scroll-region {
+  overscroll-behavior: contain;
+  scrollbar-width: none;
 }
 
 .widget-card {
@@ -394,93 +374,13 @@ body {
   border-radius: var(--heading-icon-radius);
 }
 
-.material-symbol-icon {
-  display: inline-block;
-  width: 24px;
-  height: 24px;
-  background-color: currentcolor;
-  mask-repeat: no-repeat;
-  mask-position: center;
-  mask-size: contain;
-  -webkit-mask-repeat: no-repeat;
-  -webkit-mask-position: center;
-  -webkit-mask-size: contain;
-}
-
-.widget-list-item,
-.weather-metric {
+.widget-list-item {
   background: var(--surface-sunken);
   border-color: var(--line);
 }
 
-.widget-weather.is-detail .widget-card {
-  padding: 2rem;
-}
-
-.widget-weather .widget-heading-icon {
-  color: var(--identity-weather-icon);
-  background: var(--identity-weather-icon-bg);
-  border-color: var(--identity-weather-icon-border);
-}
-
-.widget-calendar .widget-heading-icon {
-  color: var(--identity-calendar-icon);
-  background: var(--identity-calendar-icon-bg);
-  border-color: var(--identity-calendar-icon-border);
-}
-
-.widget-news .widget-heading-icon {
-  color: var(--identity-news-icon);
-  background: var(--identity-news-icon-bg);
-  border-color: var(--identity-news-icon-border);
-}
-
-.widget-stocks .widget-heading-icon {
-  color: var(--identity-stocks-icon);
-  background: var(--identity-stocks-icon-bg);
-  border-color: var(--identity-stocks-icon-border);
-}
-
-.widget-traffic .widget-heading-icon {
-  color: var(--identity-traffic-icon);
-  background: var(--identity-traffic-icon-bg);
-  border-color: var(--identity-traffic-icon-border);
-}
-
-.widget-petPhoto .widget-heading-icon {
-  color: var(--identity-petphoto-icon);
-  background: var(--identity-petphoto-icon-bg);
-  border-color: var(--identity-petphoto-icon-border);
-}
-
-/* Detail-view hierarchy: the single most important panel takes the widget's
-   identity tint so it reads as "primary" regardless of which widget is expanded;
-   the supporting panel goes flatter/neutral by contrast. */
-.widget-calendar .calendar-detail-next {
-  background: var(--identity-calendar-icon-bg);
-  border-color: var(--identity-calendar-border);
-}
-
-.widget-calendar .calendar-detail-summary {
-  background: var(--control);
-  box-shadow: none;
-}
-
-.widget-traffic .traffic-detail-impact {
-  background: var(--identity-traffic-icon-bg);
-  border-color: var(--identity-traffic-border);
-}
-
-.widget-traffic .traffic-detail-summary {
-  background: var(--control);
-  box-shadow: none;
-}
-
-.widget-traffic .traffic-detail-card {
-  padding: 1.25rem;
-}
-
-.home-command:focus-visible {
+.home-command:focus-visible,
+.widget-detail-root button:focus-visible {
   outline: 3px solid var(--accent);
   outline-offset: 3px;
 }

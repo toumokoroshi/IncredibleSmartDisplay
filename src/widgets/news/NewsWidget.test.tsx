@@ -1,5 +1,5 @@
-import { act, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { fireEvent, render, screen, within } from "@testing-library/react";
+import { describe, expect, it } from "vitest";
 
 import type { WidgetConfig } from "../../types/widget";
 import { mockNewsData } from "../../test/mocks/news";
@@ -29,7 +29,6 @@ describe("NewsWidget", () => {
     expect(screen.queryByText("News")).not.toBeInTheDocument();
     expect(screen.queryByText("更新遅延")).not.toBeInTheDocument();
     expect(screen.getByText("政府、家庭向け電気料金支援の新方針を発表")).toBeInTheDocument();
-    expect(screen.queryByText("ニュース クイックルック")).not.toBeInTheDocument();
   });
 
   it("says so on the home screen when the news is old", () => {
@@ -38,54 +37,26 @@ describe("NewsWidget", () => {
     expect(screen.getAllByText("更新遅延")).toHaveLength(1);
   });
 
-  it("renders the detail news screen when highlighted", () => {
+  it("opens the detail on the top article and switches to the one tapped", () => {
     render(<NewsWidget config={config} data={mockNewsData} isEmpty={false} isHighlighted status="success" />);
 
-    expect(screen.getByText("ニュース クイックルック")).toBeInTheDocument();
-    expect(screen.getByText(/最新ヘッドライン/)).toBeInTheDocument();
-    expect(screen.getByText("夏の電力需要が高まる前に、補助制度と地域別の支援策を見直す方針です。")).toBeInTheDocument();
+    const article = screen.getByRole("article");
+    expect(screen.getAllByRole("listitem")).toHaveLength(5);
+    expect(within(article).getByRole("heading")).toHaveTextContent("政府、家庭向け電気料金支援の新方針を発表");
+    expect(within(article).getByText("夏の電力需要が高まる前に、補助制度と地域別の支援策を見直す方針です。")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: /東京市場/ }));
+
+    expect(screen.getByRole("article")).toHaveTextContent("為替の値動きが限定的となる中");
+    expect(screen.getByRole("button", { pressed: true })).toHaveTextContent("東京市場");
   });
 
-  describe("full summary overlay", () => {
-    afterEach(() => {
-      vi.useRealTimers();
-    });
+  it("falls back to the top article when the chosen one is gone", () => {
+    const { rerender } = render(<NewsWidget config={config} data={mockNewsData} isEmpty={false} isHighlighted status="success" />);
+    fireEvent.click(screen.getByRole("button", { name: /東京市場/ }));
 
-    it("opens the overlay when the featured article is tapped and closes with the close button", () => {
-      render(<NewsWidget config={config} data={mockNewsData} isEmpty={false} isHighlighted status="success" />);
+    rerender(<NewsWidget config={config} data={{ items: mockNewsData.items.filter(({ id }) => id !== "2") }} isEmpty={false} isHighlighted status="success" />);
 
-      expect(screen.queryByText("閉じる")).not.toBeInTheDocument();
-      fireEvent.click(screen.getByText("政府、家庭向け電気料金支援の新方針を発表"));
-
-      expect(screen.getByText("閉じる")).toBeInTheDocument();
-      expect(screen.getByText(/自動的に閉じます/)).toBeInTheDocument();
-
-      fireEvent.click(screen.getByText("閉じる"));
-      expect(screen.queryByText("閉じる")).not.toBeInTheDocument();
-    });
-
-    it("opens the overlay from a headline list item", () => {
-      render(<NewsWidget config={config} data={mockNewsData} isEmpty={false} isHighlighted status="success" />);
-
-      fireEvent.click(screen.getByText("東京市場、物価指標の落ち着きを受けて反発"));
-
-      expect(screen.getByText("閉じる")).toBeInTheDocument();
-      const overlayTitles = screen.getAllByText("東京市場、物価指標の落ち着きを受けて反発");
-      expect(overlayTitles.length).toBeGreaterThan(1);
-    });
-
-    it("auto-closes the overlay after 20 seconds", () => {
-      vi.useFakeTimers();
-      render(<NewsWidget config={config} data={mockNewsData} isEmpty={false} isHighlighted status="success" />);
-
-      fireEvent.click(screen.getByText("政府、家庭向け電気料金支援の新方針を発表"));
-      expect(screen.getByText("閉じる")).toBeInTheDocument();
-
-      act(() => {
-        vi.advanceTimersByTime(20000);
-      });
-
-      expect(screen.queryByText("閉じる")).not.toBeInTheDocument();
-    });
+    expect(within(screen.getByRole("article")).getByRole("heading")).toHaveTextContent("政府、家庭向け電気料金支援の新方針を発表");
   });
 });

@@ -45,12 +45,11 @@ export function DashboardShell() {
 
   return (
     <main className="min-h-screen overflow-hidden bg-app text-ink">
-      <section className={`dashboard-grid mx-auto ${isHome ? "is-home" : "is-detail"}`}>
+      <section className={`dashboard-grid mx-auto ${isHome ? "is-home" : `is-detail detail-${highlightedType}`}`}>
         {isHome ? (
           <HomeHeader onRefreshClick={refreshVisibleWidgets} status={headerStatus} />
         ) : (
           <HeaderBar
-            locationName={dashboardConfig.app.locationName}
             onHomeClick={() => executeCommand({ type: "SET_DISPLAY_MODE", mode: "home" })}
             onRefreshClick={refreshVisibleWidgets}
             status={headerStatus}
@@ -115,7 +114,7 @@ function RegisteredWidgetSlot({
   return (
     <>
       {/* Quick-look card taps are reserved for opening detail. Per-widget actions should live in detail views so future controls do not compete with card navigation. */}
-      {canOpenDetail ? <button type="button" className="widget-detail-touch-target" aria-label={`${widget.title} detail`} onClick={onOpenDetail} /> : null}
+      {canOpenDetail ? <button type="button" className="widget-detail-touch-target" aria-label={`${widget.title}の詳細`} onClick={onOpenDetail} /> : null}
       <Component
         config={widget}
         data={data}

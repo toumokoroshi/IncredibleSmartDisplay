@@ -7,7 +7,7 @@ import type { StocksData, StocksSettings } from "./types";
 export function StocksWidget({ config, data, error, isEmpty, isHighlighted, status }: WidgetProps<StocksSettings, StocksData>) {
   return (
     <WidgetFrame
-      cardClassName={isHighlighted ? "ring-2 ring-accent-strong/60" : ""}
+      cardClassName={isHighlighted ? "ring-2 ring-accent/60" : ""}
       error={error}
       hasData={data !== undefined}
       headerRowClassName="flex items-start justify-between gap-3"
