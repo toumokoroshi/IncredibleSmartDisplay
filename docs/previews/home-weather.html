@@ -70,6 +70,8 @@ u{text-decoration:none;font-size:.46em;letter-spacing:0;margin-left:.06em}
 .C .sub img{margin:0 2px 0 14px}.C .sub b{display:inline;font-size:52px;line-height:1;letter-spacing:-.03em;color:var(--ink)}
 .C .sub .re{margin:0 16px 0 auto}
 
+/* 上の段だけを重ね、24時間のカードはいまの画面のまま見せる */
+.F .area{height:272px;grid-template-rows:232px}
 /* 今日と明日だけ(案D、案E) */
 .two{display:grid;gap:16px;min-height:0}.D .two{grid-template-columns:1fr 1fr}.E .two{grid-template-rows:1fr 1fr}
 .when{font-size:26px;color:var(--soft)}
@@ -114,16 +116,19 @@ const P={
 const top_=s=>`<div class="top">${clock(s)}${now(s)}${re}</div>`;
 P.D=s=>top_(s)+`<div class="two">${[s.day,s.next].map(d=>`<div class="card day">${name(d).replace("</div>",`<em>${d[3]}</em></div>`)}<div class="m">${icons(d,126)}</div>${hl(d)}<div class="f">${pill(d)}${when(d)}</div></div>`).join("")}</div>`;
 P.E=s=>top_(s)+`<div class="two">${[s.day,s.next].map(d=>`<div class="card day">${name(d)}${icons(d,98)}${hl(d)}<div class="f"><span>${d[3]}</span><div>${when(d)}${pill(d)}</div></div></div>`).join("")}</div>`;
+P.F=top_;
 const screen=(p,dark,c)=>`<div class="screen ${p} ${dark?"dark":""}" style="background-image:url(current-home-${dark?"dark":"light"}.webp)">${P[p]?`<div class="area">${P[p](S[c])}</div>`:""}</div>`;
-const T={now:"いまの画面",A:"案A 時間の列だけ",B:"案B 今日のまとめ+時間の列",C:"案C 詳細画面とほぼ同じ構成",D:"案D 今日と明日を左右に並べる",E:"案E 今日と明日を上下に並べる"};
-const D={A:"時計を最も大きくし、現在の気温はその6割ほどに。曲線をやめ、詳細の時間別と同じ列にする。",B:"案Aの列の左に、今日1日の天気、最高・最低、降水確率をまとめて置く。",C:"時計だけを大きく残し、現在の気温は日付の横へ。右上に詳細と同じ「今日」のカード、下に時間の列。",D:"時間の列をやめ、今日と明日のまとめだけにする。1枚に1日、詳細の「今日」のカードと同じ部品。雨の時間帯は傘の横に言葉で添える。",E:"案Dと同じ内容を横長の2段にする。最高、最低、傘が縦に揃うので、今日と明日を比べやすい。"};
-const states=["now","D","E","A","B","C"].flatMap(p=>[[p,0,"morning"],[p,1,"evening"]]);
+const T={now:"いまの画面",A:"案A 時間の列だけ",B:"案B 今日のまとめ+時間の列",C:"案C 詳細画面とほぼ同じ構成",D:"案D 今日と明日を左右に並べる",E:"案E 今日と明日を上下に並べる",F:"案F 比率だけを見直す"};
+const D={A:"時計を最も大きくし、現在の気温はその6割ほどに。曲線をやめ、詳細の時間別と同じ列にする。",B:"案Aの列の左に、今日1日の天気、最高・最低、降水確率をまとめて置く。",C:"時計だけを大きく残し、現在の気温は日付の横へ。右上に詳細と同じ「今日」のカード、下に時間の列。",D:"時間の列をやめ、今日と明日のまとめだけにする。1枚に1日、詳細の「今日」のカードと同じ部品。雨の時間帯は傘の横に言葉で添える。",E:"案Dと同じ内容を横長の2段にする。最高、最低、傘が縦に揃うので、今日と明日を比べやすい。",F:"時計はそのまま、現在の気温を時計の6割ほどにする。これから24時間のカード(気温の曲線と降水確率)は変えない。"};
+const order=["now","F","D","E","A","B","C"];
+const dusk=p=>p==="F"?"morning":"evening"; // 案Fの下半分は、朝に撮ったいまの画面
+const states=order.flatMap(p=>[[p,0,"morning"],[p,1,dusk(p)]]);
 if(q.has("full")){
  document.body.className="full";let i=+q.get("full")||0;
  const show=()=>{const[p,d,c]=states[i];document.body.innerHTML=screen(p,d,c)+(q.has("shot")?"":`<div class="tag">${T[p]}</div>`)};
  addEventListener("click",e=>{i=(i+(e.clientX<innerWidth/3?states.length-1:1))%states.length;show()});show();
 }else{
- document.body.innerHTML=`<div class="page"><h1>ホームの時計と天気の案</h1><p>左がライト(朝)、右がダーク(雨の夕方)。左上の時計と天気だけを変え、交通、ニュース、写真、カレンダーはそのまま。画面を押すと原寸で開き、続けて押すと次の案へ進む。数値は見本。</p>`+["now","D","E","A","B","C"].map((p,k)=>`<h2>${T[p]}</h2><p>${D[p]??""}</p><div class="pair">${[0,1].map(d=>`<a class="thumb" href="?full=${k*2+d}">${screen(p,d,d?"evening":"morning")}</a>`).join("")}</div>`).join("")+"</div>";
+ document.body.innerHTML=`<div class="page"><h1>ホームの時計と天気の案</h1><p>左がライト(朝)、右がダーク(案Fを除き、雨の夕方)。左上の時計と天気だけを変え、交通、ニュース、写真、カレンダーはそのまま。画面を押すと原寸で開き、続けて押すと次の案へ進む。数値は見本。</p>`+order.map((p,k)=>`<h2>${T[p]}</h2><p>${D[p]??""}</p><div class="pair">${[0,1].map(d=>`<a class="thumb" href="?full=${k*2+d}">${screen(p,d,d?dusk(p):"morning")}</a>`).join("")}</div>`).join("")+"</div>";
  const fit=()=>document.querySelectorAll(".thumb").forEach(t=>t.firstElementChild.style.transform=`scale(${t.clientWidth/1524})`);addEventListener("resize",fit);fit();
 }
 </script>
