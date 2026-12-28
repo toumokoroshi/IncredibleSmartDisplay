@@ -1,7 +1,7 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 
 import type { WeatherDailySummary, WeatherHourlyPoint } from "./types";
-import { buildWeatherTimeline, getCurrentHourlyIndex, getDayMarkerIndexes, getTimelineKey, getTimelineTimeValue } from "./weatherTimeline";
+import { buildWeatherTimeline, getCurrentHourlyIndex, getDayMarkerIndexes, getTimelineKey, getTimelineTimeValue, getUpcomingHours } from "./weatherTimeline";
 
 const hourly: WeatherHourlyPoint[] = [
   { tempC: 18, time: "2026-05-20T06:00:00+09:00" },
@@ -22,10 +22,6 @@ const daily: WeatherDailySummary[] = [
 ];
 
 describe("weatherTimeline", () => {
-  afterEach(() => {
-    vi.useRealTimers();
-  });
-
   it("builds a sorted timeline with sun events and stable keys", () => {
     const timeline = buildWeatherTimeline(hourly, daily);
 
@@ -44,12 +40,14 @@ describe("weatherTimeline", () => {
   it("returns the next point index or the final point after the range", () => {
     const timeline = buildWeatherTimeline(hourly, daily);
 
-    vi.useFakeTimers();
-    vi.setSystemTime(new Date("2026-05-20T09:00:00+09:00"));
-    expect(getCurrentHourlyIndex(timeline)).toBe(2);
+    expect(getCurrentHourlyIndex(timeline, new Date("2026-05-20T09:00:00+09:00"))).toBe(2);
+    expect(getCurrentHourlyIndex(timeline, new Date("2026-05-22T09:00:00+09:00"))).toBe(timeline.length - 1);
+  });
 
-    vi.setSystemTime(new Date("2026-05-22T09:00:00+09:00"));
-    expect(getCurrentHourlyIndex(timeline)).toBe(timeline.length - 1);
+  it("drops the hours already gone and keeps the hour that starts now", () => {
+    expect(getUpcomingHours(hourly, new Date("2026-05-20T07:25:00+09:00"))).toEqual(hourly.slice(1));
+    expect(getUpcomingHours(hourly, new Date("2026-05-20T12:00:00+09:00"))).toEqual(hourly.slice(1));
+    expect(getUpcomingHours(hourly, new Date("2026-05-22T00:00:00+09:00"))).toEqual([]);
   });
 
   it("handles invalid sun event times without a reference point", () => {

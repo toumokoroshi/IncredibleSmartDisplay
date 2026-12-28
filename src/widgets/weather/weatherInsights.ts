@@ -24,7 +24,7 @@ export function getWeatherInsights(daily: WeatherDailySummary[], hourly: Weather
   const insights: WeatherInsight[] = [];
 
   if (rainyPoint) {
-    insights.push({ badge: "Rain", label: `${formatHourNumber(rainyPoint.time)}\u6642\u4ee5\u964d\u306b\u96e8\u306e\u53ef\u80fd\u6027` });
+    insights.push({ badge: "Rain", label: `${formatHourNumber(rainyPoint.time)}\u4ee5\u964d\u306b\u96e8\u306e\u53ef\u80fd\u6027` });
   } else {
     insights.push({ badge: "Good", label: "\u5927\u304d\u306a\u5929\u6c17\u5d29\u308c\u306a\u3057" });
   }
@@ -61,7 +61,9 @@ export function getDailyJudgementSummary(summary?: WeatherDailySummary, hourly: 
   }
 
   const precipitation = summary.precipitationProbabilityPercent ?? 0;
-  const maxHourlyRainMm = Math.max(0, ...hourly.map((point) => point.precipitationMm ?? 0));
+  // The hourly forecast spans two days; tomorrow's rain must not turn into advice for today.
+  const dayHourly = summary.date === undefined ? hourly : hourly.filter((point) => point.time.slice(0, 10) === summary.date);
+  const maxHourlyRainMm = Math.max(0, ...dayHourly.map((point) => point.precipitationMm ?? 0));
   const apparentHigh = summary.apparentHighTempC ?? summary.highTempC;
   const low = summary.lowTempC;
   const high = summary.highTempC;
@@ -145,13 +147,13 @@ export function getHourlyWeatherNote(hourly: WeatherHourlyPoint[]) {
   const rainyPoint = hourly.find((point) => (point.precipitationProbabilityPercent ?? 0) >= noteRainProbabilityThreshold);
 
   if (rainyPoint) {
-    return `${formatHourNumber(rainyPoint.time)}\u6642\u4ee5\u964d \u96e8\u306e\u53ef\u80fd\u6027`;
+    return `${formatHourNumber(rainyPoint.time)}\u4ee5\u964d \u96e8\u306e\u53ef\u80fd\u6027`;
   }
 
   const windyPoint = hourly.find((point) => (point.windSpeedKph ?? 0) >= noteStrongWindThresholdKph);
 
   if (windyPoint) {
-    return `${formatHourNumber(windyPoint.time)}\u6642\u3054\u308d \u98a8\u304c\u5f37\u3081`;
+    return `${formatHourNumber(windyPoint.time)}\u3054\u308d \u98a8\u304c\u5f37\u3081`;
   }
 
   return "\u5927\u304d\u306a\u6642\u9593\u5e2f\u5909\u5316\u306a\u3057";
