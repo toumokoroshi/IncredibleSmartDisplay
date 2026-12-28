@@ -11,5 +11,10 @@ export const trafficDefinition = {
   cacheTtlHours: 1,
   dataSchema: trafficDataSchema,
   isEmpty: (data: TrafficData) => data.lines.length === 0,
+  // Generated and fetched every 5 minutes each, so healthy data stays under about 10 minutes old.
+  freshness: {
+    getGeneratedAt: (data: TrafficData) => data.generatedAt ?? data.updatedAt,
+    maxAgeMinutes: 20,
+  },
   detailDisplayMode: "traffic",
 } as const;

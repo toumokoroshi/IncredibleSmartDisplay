@@ -37,7 +37,7 @@
 
 - `staticJson` や `openMeteo` などの provider は、取り替えられる接続方法の名前である。共通の hook、レイアウト、`DisplayMode`、WidgetData の形を provider に合わせない。
 - provider の変更は、Service、設定、テストで完結させる。Widget やレイアウトまで変わるなら、契約の設計を疑う。
-- Widget 固有の違い(cache の期限、空の判定、詳細の有無、日付が変わったときの再取得)は `WidgetDefinition` に置き、共通の層で種類ごとに分岐しない。
+- Widget 固有の違い(cache の期限、データの鮮度、空の判定、詳細の有無、日付が変わったときの再取得)は `WidgetDefinition` に置き、共通の層で種類ごとに分岐しない。
 - 画面の操作はすべて `DashboardCommand` を通す。
 
 ## データの契約
@@ -87,6 +87,7 @@
 | 起きたこと | 結果 |
 | --- | --- |
 | 取得の失敗 | cache があれば `stale`、なければ `error` か `offline` |
+| 取得は成功したが、生成が止まっていてデータが古い | `stale`。期限は `WidgetDefinition` の `freshness` に置く |
 | 1 つの Widget の設定が不正 | その Widget だけ `DATA_INVALID`。値を黙って補正しない |
 | 未登録の種類、描画の例外 | その枠だけ `UnknownWidget` か ErrorBoundary の表示 |
 | 生成の失敗 | 前回の JSON を配信し続け、`/healthz` に記録する |

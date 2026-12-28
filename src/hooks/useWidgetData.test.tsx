@@ -205,6 +205,22 @@ describe("useWidgetData", () => {
     expect(result.current.data).toEqual({ items: ["cached"] });
   });
 
+  it("marks successfully fetched data as stale when the data itself is too old", async () => {
+    const generatedAtByCase = { fresh: Date.now() - 9 * 60 * 1000, old: Date.now() - 11 * 60 * 1000 };
+
+    for (const [name, expected] of [["fresh", "success"], ["old", "stale"]] as const) {
+      localStorage.clear();
+      const definition: AnyWidgetDefinition = {
+        ...createDefinition(async () => ({ items: [name] })),
+        freshness: { getGeneratedAt: () => new Date(generatedAtByCase[name]).toISOString(), maxAgeMinutes: 10 },
+      };
+      const { result } = renderUseWidgetData({ definition });
+
+      await waitFor(() => expect(result.current.data).toEqual({ items: [name] }));
+      expect(result.current.status).toBe(expected);
+    }
+  });
+
   it("detects empty array data", async () => {
     const definition = createDefinition(async () => ({ items: [] }));
     const { result } = renderUseWidgetData({ definition });
