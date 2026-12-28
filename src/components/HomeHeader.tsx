@@ -9,7 +9,7 @@ export function HomeHeader({ onRefreshClick, status }: { onRefreshClick: () => v
   return (
     <header className="home-header">
       <div className="home-clock">
-        <p className="home-figure">{formatTimeLabel(now)}</p>
+        <p className="home-clock-time">{formatTimeLabel(now)}</p>
         <div className="mt-[26px] flex items-center gap-6">
           <p className="whitespace-nowrap text-[36px] leading-[1.25] text-ink-soft">{formatHeaderDateLabel(now)}</p>
           <TroubleStatus status={status} />

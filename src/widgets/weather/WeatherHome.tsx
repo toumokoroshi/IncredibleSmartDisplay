@@ -28,17 +28,19 @@ function CurrentWeather({ data, isStale }: { data: WeatherData; isStale: boolean
   const condition = getDisplayCondition(data);
 
   return (
-    // The refresh button of HomeHeader lies over the top right corner of this row, above the small unit.
-    <div className="weather-home-now mr-2 grid grid-cols-[172px_auto] content-start gap-x-3.5 justify-self-end">
+    // Clearly smaller than the clock beside it. The right margin leaves room for the refresh button of HomeHeader.
+    <div className="weather-home-now mr-[72px] grid grid-cols-[132px_auto] content-end items-center gap-x-3.5 justify-self-end pb-2.5">
       {/* The animated icons carry a wide empty margin, so they are drawn past the box that their visible part fills. */}
-      <div className="relative mt-0.5 h-[172px]">
-        <div className="absolute -inset-8">
-          <WeatherConditionIcon animated condition={condition} size={236} />
+      <div className="relative h-28">
+        <div className="absolute -inset-x-8 -inset-y-[42px]">
+          <WeatherConditionIcon animated condition={condition} size={196} />
         </div>
       </div>
-      <Temperature className="home-figure" value={data.currentTempC} />
-      <div className="mt-2.5 grid place-items-center">{isStale ? <StaleBadge /> : null}</div>
-      <p className="mt-2.5 whitespace-nowrap text-[36px] leading-[1.25] text-ink-soft">{formatConditionLabel(condition)}</p>
+      <Temperature className="text-[104px] leading-none tracking-[-0.04em]" value={data.currentTempC} />
+      <div className="col-span-2 mt-4 flex items-center gap-[18px] whitespace-nowrap leading-[1.25]">
+        <p className="text-[32px] text-ink-soft">{formatConditionLabel(condition)}</p>
+        {isStale ? <StaleBadge /> : data.apparentTempC === undefined ? null : <p className="text-[26px] text-ink-muted">{`体感 ${Math.round(data.apparentTempC)}℃`}</p>}
+      </div>
     </div>
   );
 }
