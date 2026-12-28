@@ -13,6 +13,19 @@ const appPort = 4175;
 const debugPort = 9333;
 const baseUrl = `http://127.0.0.1:${appPort}`;
 
+const homeRules = [
+  { selector: ".dashboard-grid.is-home" },
+  { selector: ".home-clock" },
+  { selector: ".weather-home-now" },
+  { selector: ".weather-home-chart" },
+  { selector: ".traffic-home-tile:nth-child(1)" },
+  { selector: ".traffic-home-tile:nth-child(2)" },
+  { selector: ".traffic-home-tile:nth-child(3)" },
+  { selector: ".news-home" },
+  { selector: ".petPhoto-home" },
+  { selector: ".calendar-home" },
+];
+
 const checks = [
   {
     name: "weather detail",
@@ -295,58 +308,46 @@ async function assertViewportMetrics(client, viewport) {
   }
 }
 
+async function assertProbes(client, rules, viewport, name) {
+  const { failed } = await evaluate(
+    client,
+    `(() => {
+      const probe = window.__layoutProbe;
+      if (!probe) {
+        throw new Error("window.__layoutProbe is not available");
+      }
+      return { failed: probe.getFailed(probe.collect(${JSON.stringify(rules)})) };
+    })()`,
+  );
+
+  if (failed.length > 0) {
+    const details = failed
+      .map((failure) => `${failure.selector} missing=${failure.missing} vertical=${failure.verticalOverflow} horizontal=${failure.horizontalOverflow} size=${failure.clientWidth}x${failure.clientHeight} scroll=${failure.scrollWidth}x${failure.scrollHeight}`)
+      .join("\n");
+    throw new Error(`${viewport.label} ${viewport.width}x${viewport.height} ${name} failed layout probes:\n${details}`);
+  }
+
+  console.log(`layout probe ok: ${viewport.label} ${viewport.width}x${viewport.height}: ${name}`);
+}
+
+async function runHomeCheck(client, viewport) {
+  for (const { selector } of homeRules) {
+    await waitForSelector(client, selector);
+  }
+  await evaluate(client, "document.fonts.ready.then(() => true)");
+  await assertProbes(client, homeRules, viewport, "home");
+}
+
 async function runCheck(client, check, viewport) {
   await evaluate(client, "document.querySelector('.home-command')?.click()");
   await waitForSelector(client, check.openSelector);
   await evaluate(client, `document.querySelector(${JSON.stringify(check.openSelector)})?.click()`);
   await waitForSelector(client, check.rules[0].selector);
   await new Promise((resolve) => setTimeout(resolve, 150));
-
-  const results = await evaluate(
-    client,
-    `(() => {
-      const rules = ${JSON.stringify(check.rules)};
-      const probe = window.__layoutProbe;
-      if (!probe) {
-        throw new Error("window.__layoutProbe is not available");
-      }
-      const results = probe.collect(rules);
-      return { results, failed: probe.getFailed(results) };
-    })()`,
-  );
-
-  if (results.failed.length > 0) {
-    const details = results.failed
-      .map((failure) => `${failure.selector} missing=${failure.missing} vertical=${failure.verticalOverflow} horizontal=${failure.horizontalOverflow} size=${failure.clientWidth}x${failure.clientHeight} scroll=${failure.scrollWidth}x${failure.scrollHeight}`)
-      .join("\n");
-    throw new Error(`${viewport.label} ${viewport.width}x${viewport.height} ${check.name} failed layout probes:\n${details}`);
-  }
-
-  console.log(`layout probe ok: ${viewport.label} ${viewport.width}x${viewport.height}: ${check.name}`);
+  await assertProbes(client, check.rules, viewport, check.name);
 
   if (check.afterDefaultCheck) {
-    const nextRules = await check.afterDefaultCheck(client);
-    const nextResults = await evaluate(
-      client,
-      `(() => {
-        const rules = ${JSON.stringify(nextRules)};
-        const probe = window.__layoutProbe;
-        if (!probe) {
-          throw new Error("window.__layoutProbe is not available");
-        }
-        const results = probe.collect(rules);
-        return { results, failed: probe.getFailed(results) };
-      })()`,
-    );
-
-    if (nextResults.failed.length > 0) {
-      const details = nextResults.failed
-        .map((failure) => `${failure.selector} missing=${failure.missing} vertical=${failure.verticalOverflow} horizontal=${failure.horizontalOverflow} size=${failure.clientWidth}x${failure.clientHeight} scroll=${failure.scrollWidth}x${failure.scrollHeight}`)
-        .join("\n");
-      throw new Error(`${viewport.label} ${viewport.width}x${viewport.height} ${check.name} secondary state failed layout probes:\n${details}`);
-    }
-
-    console.log(`layout probe ok: ${viewport.label} ${viewport.width}x${viewport.height}: ${check.name} secondary state`);
+    await assertProbes(client, await check.afterDefaultCheck(client), viewport, `${check.name} secondary state`);
   }
 }
 
@@ -380,6 +381,7 @@ try {
   for (const viewport of viewports) {
     client = await openProbePage(viewport, chrome);
     await assertViewportMetrics(client, viewport);
+    await runHomeCheck(client, viewport);
     for (const check of checks) {
       await runCheck(client, check, viewport);
     }

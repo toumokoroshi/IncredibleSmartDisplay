@@ -1,11 +1,5 @@
 import type { PropsWithChildren } from "react";
 
-export function Card({ children, className = "" }: PropsWithChildren<{ className?: string }>) {
-  return (
-    <section
-      className={`widget-card h-full overflow-hidden rounded-[var(--radius-card)] border border-[color:var(--panel-stroke)] bg-surface p-5 shadow-[var(--panel-shadow)] ${className}`}
-    >
-      {children}
-    </section>
-  );
+export function Card({ children, className = "", paddingClassName = "p-5" }: PropsWithChildren<{ className?: string; paddingClassName?: string }>) {
+  return <section className={`widget-card h-full min-w-0 overflow-hidden rounded-[var(--radius-card)] bg-surface ${paddingClassName} ${className}`}>{children}</section>;
 }

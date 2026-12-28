@@ -23,12 +23,19 @@ const config: WidgetConfig<NewsSettings> = {
 };
 
 describe("NewsWidget", () => {
-  it("renders the compact quick look by default", () => {
+  it("shows only the top headline on the home screen", () => {
     render(<NewsWidget config={config} data={mockNewsData} isEmpty={false} isHighlighted={false} status="success" />);
 
-    expect(screen.getByText("News")).toBeInTheDocument();
+    expect(screen.queryByText("News")).not.toBeInTheDocument();
+    expect(screen.queryByText("更新遅延")).not.toBeInTheDocument();
     expect(screen.getByText("政府、家庭向け電気料金支援の新方針を発表")).toBeInTheDocument();
     expect(screen.queryByText("ニュース クイックルック")).not.toBeInTheDocument();
+  });
+
+  it("says so on the home screen when the news is old", () => {
+    render(<NewsWidget config={config} data={mockNewsData} isEmpty={false} isHighlighted={false} status="stale" />);
+
+    expect(screen.getAllByText("更新遅延")).toHaveLength(1);
   });
 
   it("renders the detail news screen when highlighted", () => {

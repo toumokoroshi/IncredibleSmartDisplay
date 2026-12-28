@@ -3,16 +3,16 @@ import { describe, expect, it } from "vitest";
 import {
   getActionSummary,
   getCounts,
+  getHomeLines,
   getDetailHeadline,
   getDetailStatusLabel,
   getLineTextClass,
   getSeverityClasses,
   getStatusClass,
   getStatusLabel,
-  getSummary,
   getTrafficSeverity,
 } from "./trafficStatusDisplay";
-import type { TrafficLineData } from "./types";
+import type { TrafficLineData, TrafficSettings } from "./types";
 
 function line(overrides: Partial<TrafficLineData>): TrafficLineData {
   return {
@@ -61,27 +61,33 @@ describe("getTrafficSeverity", () => {
   });
 });
 
-describe("getSummary", () => {
-  it("shows a delayed count label without treating unknown lines as normal", () => {
-    const summary = getSummary([line({ id: "a", status: "delayed" }), line({ id: "b", status: "unknown" }), line({ id: "c", status: "normal" })]);
-    expect(summary.primaryLabel).toBe("遅延 2/3");
-    expect(summary.secondaryLabel).toBe("通常 1/3");
+const lineSettings: TrafficSettings = {
+  allowLocalOverride: true,
+  lines: [
+    { id: "b", name: "B線", priority: 2 },
+    { id: "a", name: "A線", priority: 1 },
+  ],
+  maxItems: 3,
+  provider: "staticJson",
+  showLineUpdatedAt: true,
+  url: "/data/traffic.json",
+};
+
+describe("getHomeLines", () => {
+  const updatedAt = "2026-05-19T07:40:00+09:00";
+
+  it("keeps the configured order whatever the impact order of the data", () => {
+    const lines = getHomeLines(lineSettings, { lines: [line({ delayMinutes: 15, id: "b", status: "delayed" }), line({ id: "a", status: "normal" })], updatedAt });
+
+    expect(lines.map(({ id, status, tone }) => [id, status, tone])).toEqual([
+      ["a", "平常", "normal"],
+      ["b", "15分遅れ", "delayed"],
+    ]);
   });
 
-  it("labels suspended-affected lines as 見合わせ even when other lines are only delayed", () => {
-    const summary = getSummary([line({ id: "a", status: "suspended" }), line({ id: "b", status: "delayed" })]);
-    expect(summary.primaryLabel).toBe("見合わせ 2/2");
-  });
-
-  it("labels unknown-only impact as 未確認", () => {
-    const summary = getSummary([line({ id: "a", status: "unknown" })]);
-    expect(summary.primaryLabel).toBe("未確認 1/1");
-  });
-
-  it("reports zero affected as 通常 with no impact label", () => {
-    const summary = getSummary([line({ id: "a", status: "normal" })]);
-    expect(summary.primaryLabel).toBe("通常 1/1");
-    expect(summary.className).toBe("text-ok");
+  it("shows a configured line the data does not mention as unconfirmed, never as normal", () => {
+    expect(getHomeLines(lineSettings, { lines: [line({ id: "b", status: "suspended" })], updatedAt }).map(({ status }) => status)).toEqual(["未確認", "見合わせ"]);
+    expect(getHomeLines(lineSettings, undefined).map(({ tone }) => tone)).toEqual(["unknown", "unknown"]);
   });
 });
 

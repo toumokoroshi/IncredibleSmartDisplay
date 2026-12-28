@@ -6,6 +6,11 @@ export function formatTemp(value?: number) {
   return value === undefined ? `--${celsius}` : `${Math.round(value)}${celsius}`;
 }
 
+// For the home screen, where the number itself has to be as large as possible.
+export function formatDegrees(value: number) {
+  return `${Math.round(value)}\u00b0`;
+}
+
 export function formatPercent(value?: number) {
   return value === undefined ? "--%" : `${Math.round(value)}%`;
 }

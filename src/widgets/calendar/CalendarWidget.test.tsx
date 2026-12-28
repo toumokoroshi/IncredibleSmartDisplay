@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { WidgetConfig } from "../../types/widget";
@@ -31,14 +31,14 @@ describe("CalendarWidget", () => {
     vi.useRealTimers();
   });
 
-  it("renders local date information when no calendar events are available", () => {
+  it("shows this month with today marked on the home screen", () => {
     render(<CalendarWidget config={calendarConfig} data={{ items: [] }} isEmpty={false} status="success" />);
 
-    expect(screen.getByText("今日")).toBeInTheDocument();
-    expect(screen.getByText("5月31日")).toBeInTheDocument();
-    expect(screen.getByText("日曜日")).toBeInTheDocument();
-    expect(screen.getByText("明日: 6月1日(月)")).toBeInTheDocument();
-    expect(screen.queryByText("No data available.")).not.toBeInTheDocument();
+    const month = screen.getByRole("group", { name: "2026年5月" });
+    expect(within(month).getByText("31")).toHaveAttribute("aria-current", "date");
+    // 1 May 2026 is a Friday, the sixth column of a week starting on Sunday.
+    expect(within(month).getByText("1")).toHaveStyle({ gridColumnStart: "6" });
+    expect(screen.queryByText("Calendar")).not.toBeInTheDocument();
   });
 
   it("keeps the highlighted detail layout useful without private calendar data", () => {
@@ -53,7 +53,7 @@ describe("CalendarWidget", () => {
   it("shows reauthentication inside the dashboard for private access errors", () => {
     render(<CalendarWidget config={calendarConfig} error={{ code: "AUTH_ERROR", message: "Reauthentication required", retryable: false }} isEmpty={false} status="error" />);
 
-    expect(screen.getByText("Reauthentication required")).toBeInTheDocument();
-    expect(screen.getByText("Private data is unavailable until access is restored.")).toBeInTheDocument();
+    expect(screen.getByText("再認証が必要です")).toBeInTheDocument();
+    expect(screen.getByText("認証が戻るまで表示できません")).toBeInTheDocument();
   });
 });

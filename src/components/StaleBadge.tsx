@@ -1,7 +1,3 @@
 export function StaleBadge() {
-  return (
-    <span className="rounded-full border border-warn/30 bg-warn-soft px-3 py-1 text-xs font-semibold uppercase tracking-[0.2em] text-warn">
-      Stale
-    </span>
-  );
+  return <span className="whitespace-nowrap rounded-full bg-warn-soft px-3 py-1 text-base font-medium text-warn">更新遅延</span>;
 }

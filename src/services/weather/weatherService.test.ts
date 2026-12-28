@@ -76,8 +76,8 @@ describe("createWeatherService", () => {
         expect.objectContaining({ date: "2026-05-31", highTempC: 25.1 }),
       ],
       hourlyForecast: [
-        expect.objectContaining({ tempC: 21, time: "2026-05-30T09:00" }),
-        expect.objectContaining({ tempC: 22, time: "2026-05-30T10:00" }),
+        expect.objectContaining({ tempC: 21.2, time: "2026-05-30T09:00" }),
+        expect.objectContaining({ tempC: 22.3, time: "2026-05-30T10:00" }),
       ],
       humidityPercent: 62,
       locationName: "Tokyo",

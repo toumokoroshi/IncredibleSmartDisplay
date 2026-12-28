@@ -1,4 +1,4 @@
-import type { WeatherConditionKind, WeatherData, WeatherDisplayCondition, WeatherModifier, WeatherTransition } from "./types";
+import type { WeatherConditionKind, WeatherData, WeatherDisplayCondition, WeatherTransition } from "./types";
 
 export const unavailableCondition: WeatherDisplayCondition = {
   kind: "unknown",
@@ -159,16 +159,5 @@ export function getKindLabel(kind: WeatherConditionKind) {
       return "\u96f7\u96e8";
     case "unknown":
       return "\u4e0d\u660e";
-  }
-}
-
-export function getModifierLabel(modifier: WeatherModifier) {
-  switch (modifier) {
-    case "rainChance":
-      return "\u96e8\u306e\u53ef\u80fd\u6027";
-    case "thunder":
-      return "\u96f7";
-    case "strongWind":
-      return "\u5f37\u98a8";
   }
 }

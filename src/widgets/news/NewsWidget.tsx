@@ -3,14 +3,23 @@ import { useEffect, useState } from "react";
 import { MaterialSymbolIcon } from "../../components/MaterialSymbolIcon";
 import { StaleBadge } from "../../components/StaleBadge";
 import { WidgetFrame } from "../../components/WidgetFrame";
+import { useNow } from "../../hooks/useNow";
 import { formatDistanceToNowLabel, formatHourMinuteLabel as formatTime } from "../../utils/date";
 import type { WidgetProps } from "../../types/widget";
 import type { NewsData, NewsItem, NewsSettings } from "./types";
 
 export function NewsWidget({ config, data, error, isEmpty, isHighlighted, status }: WidgetProps<NewsSettings, NewsData>) {
+  if (!isHighlighted) {
+    return (
+      <WidgetFrame cardPaddingClassName="p-0" error={error} hasData={data !== undefined} isEmpty={isEmpty} showHeading={false} showStaleBadge={false} status={status} title={config.title}>
+        {data ? <NewsHome data={data} isStale={status === "stale"} /> : null}
+      </WidgetFrame>
+    );
+  }
+
   return (
     <WidgetFrame
-      cardClassName={`flex flex-col ${isHighlighted ? "ring-2 ring-accent-strong/60" : ""}`}
+      cardClassName="flex flex-col"
       error={error}
       hasData={data !== undefined}
       headerExtra={
@@ -24,29 +33,26 @@ export function NewsWidget({ config, data, error, isEmpty, isHighlighted, status
       status={status}
       title={config.title}
     >
-      {data ? (isHighlighted ? <NewsDetail data={data} maxItems={config.settings?.maxItems ?? 5} /> : <NewsQuickLook data={data} maxItems={config.settings?.maxItems ?? 5} />) : null}
+      {data ? <NewsDetail data={data} maxItems={config.settings?.maxItems ?? 5} /> : null}
     </WidgetFrame>
   );
 }
 
-const NEWS_QUICKLOOK_ITEM_COUNT = 1;
+function NewsHome({ data, isStale }: { data: NewsData; isStale: boolean }) {
+  useNow();
+  const item = data.items[0];
 
-function NewsQuickLook({ data, maxItems }: { data: NewsData; maxItems: number }) {
-  const visibleCount = Math.min(maxItems, NEWS_QUICKLOOK_ITEM_COUNT);
-  const items = data.items.slice(0, visibleCount);
-  const remaining = Math.min(data.items.length, maxItems) - items.length;
+  if (!item) {
+    return null;
+  }
 
   return (
-    <div className="mt-4 grid min-h-0 flex-1 grid-rows-[minmax(0,1fr)_auto] gap-2">
-      <ul className="grid min-h-0 content-start gap-3 overflow-hidden">
-        {items.map((item) => (
-          <li key={item.id} className="widget-list-item rounded-lg border border-line bg-surface-sunken px-4 py-3">
-            <p className="line-clamp-2 text-[25px] font-semibold leading-tight text-ink">{item.title}</p>
-            <NewsMetaLine publishedAt={item.publishedAt} source={item.source} />
-          </li>
-        ))}
-      </ul>
-      {remaining > 0 ? <p className="text-center text-sm font-bold text-accent">{`タップして残り${remaining}件を見る →`}</p> : null}
+    <div className="news-home grid h-full grid-cols-[minmax(0,1fr)_auto] items-center gap-8 px-7">
+      <p className="line-clamp-2 text-balance text-[28px] font-medium leading-[1.35] text-ink">{item.title}</p>
+      <div className="whitespace-nowrap text-right text-[20px] leading-[1.4] text-ink-muted">
+        {item.source ? <p>{item.source}</p> : null}
+        {isStale ? <StaleBadge /> : item.publishedAt ? <p>{formatDistanceToNowLabel(item.publishedAt)}</p> : null}
+      </div>
     </div>
   );
 }
@@ -150,8 +156,6 @@ function NewsSummaryOverlay({ item, onClose }: { item: NewsItem; onClose: () => 
         </p>
         <div className="mt-6 flex shrink-0 items-center justify-between gap-4 border-t border-line pt-4">
           <p className="text-sm font-semibold text-ink-muted">{`あと${Math.max(secondsLeft, 0)}秒で自動的に閉じます`}</p>
-          {/* text-ink is remapped to a dark color inside .widget-card (light-theme
-              override in index.css), so the dark button needs an arbitrary value. */}
           <button type="button" className="min-h-11 rounded-full bg-ink px-8 py-2 text-base font-bold text-surface" onClick={onClose}>
             閉じる
           </button>

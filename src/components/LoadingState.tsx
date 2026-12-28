@@ -1,7 +1,3 @@
 export function LoadingState() {
-  return (
-    <div className="flex h-full min-h-24 items-center justify-center rounded-lg border border-dashed border-line bg-surface-sunken">
-      <span className="text-lg text-ink">Loading...</span>
-    </div>
-  );
+  return <p className="grid h-full min-h-24 place-items-center text-xl text-ink-muted">読み込み中</p>;
 }

@@ -1,5 +1,13 @@
 @import "tailwindcss";
 
+/* Digits, Latin letters, and the degree sign only; Japanese falls through to Noto Sans. */
+@font-face {
+  font-family: "Google Sans Flex";
+  src: url("/fonts/google-sans-flex-latin.woff2") format("woff2");
+  font-weight: 300 700;
+  font-display: block;
+}
+
 /* Semantic color tokens. Components use them through the utilities below (text-ink, bg-surface-sunken, ...)
    instead of Tailwind palette classes, so the dark theme only has to redefine these values. */
 @theme inline {
@@ -17,6 +25,7 @@
   --color-accent: var(--accent);
   --color-accent-soft: var(--accent-soft);
   --color-accent-strong: var(--accent-strong);
+  --color-on-accent: var(--on-accent);
   --color-temp-high: var(--temp-high);
   --color-temp-low: var(--temp-low);
   --color-rain: var(--rain);
@@ -26,79 +35,80 @@
   --color-warn: var(--warn);
   --color-warn-soft: var(--warn-soft);
   --color-warn-bar: var(--warn-bar);
+  --color-warn-fill: var(--warn-fill);
+  --color-on-warn-fill: var(--on-warn-fill);
   --color-alert: var(--alert);
   --color-alert-soft: var(--alert-soft);
   --color-alert-bar: var(--alert-bar);
+  --color-alert-fill: var(--alert-fill);
+  --color-on-alert-fill: var(--on-alert-fill);
   --color-neutral: var(--neutral);
   --color-neutral-soft: var(--neutral-soft);
   --color-neutral-bar: var(--neutral-bar);
+  --color-neutral-fill: var(--neutral-fill);
+  --color-on-neutral-fill: var(--on-neutral-fill);
   --color-news: var(--identity-news-icon);
   --color-news-soft: var(--identity-news-icon-bg);
 }
 
 :root {
-  --app: #f6f8fb;
+  --app: #f0f4f9;
   --surface: #ffffff;
-  --surface-sunken: #f8fafc;
+  --surface-sunken: #f0f4f9;
   --surface-raised: #ffffff;
-  --control: #f1f5f9;
-  --media: #e2e8f0;
-  --line: #e2e8f0;
-  --line-strong: #cbd5e1;
+  --control: #e2e8f1;
+  --media: #ffffff;
+  --line: #e1e5ea;
+  --line-strong: #c4c9d0;
 
-  --ink: #0f172a;
-  --ink-soft: #475569;
-  --ink-muted: #5f6e84;
+  --ink: #1f1f1f;
+  --ink-soft: #444746;
+  --ink-muted: #5c5f62;
 
-  --accent: #2563eb;
-  --accent-soft: #e8f0fe;
-  --accent-strong: #3b82f6;
+  --accent: #0b57d0;
+  --accent-soft: #d3e3fd;
+  --accent-strong: #0b57d0;
+  --on-accent: #ffffff;
 
-  --temp-high: #ea580c;
-  --temp-low: #0284c7;
-  --rain: #0369a1;
+  --temp-high: #b3470f;
+  --temp-low: #0b57d0;
+  --rain: #0b57d0;
 
-  --ok: #047857;
-  --ok-soft: #d1fae5;
-  --ok-bar: #047857;
-  --warn: #b45309;
-  --warn-soft: #fef3c7;
-  --warn-bar: #d97706;
-  --alert: #b91c1c;
-  --alert-soft: #fee2e2;
-  --alert-bar: #dc2626;
-  --neutral: #475569;
-  --neutral-soft: #e2e8f0;
-  --neutral-bar: #94a3b8;
+  /* *-soft with its own color as text is for small marks. *-fill floods a whole tile and needs on-*-fill text. */
+  --ok: #146c2e;
+  --ok-soft: #c4eed0;
+  --ok-bar: #146c2e;
+  --warn: #7a4a00;
+  --warn-soft: #ffefc9;
+  --warn-bar: #c77700;
+  --warn-fill: #ffdf99;
+  --on-warn-fill: #5b3f00;
+  --alert: #b3261e;
+  --alert-soft: #f9dedc;
+  --alert-bar: #b3261e;
+  --alert-fill: #b3261e;
+  --on-alert-fill: #ffffff;
+  --neutral: #444746;
+  --neutral-soft: #e3e7ec;
+  --neutral-bar: #8e9399;
+  --neutral-fill: #e3e7ec;
+  --on-neutral-fill: #444746;
 
   color-scheme: light;
-  --header-bg: color-mix(in srgb, var(--surface) 78%, transparent);
-  --header-glow:
-    linear-gradient(90deg, rgba(66, 133, 244, 0.1), transparent 26%),
-    radial-gradient(circle at 92% 16%, rgba(251, 188, 5, 0.16), transparent 20%);
-  --accent-border: rgba(66, 133, 244, 0.34);
-  --panel-stroke: rgba(15, 23, 42, 0.16);
-  --panel-shadow: 0 20px 48px rgba(15, 23, 42, 0.16);
-  --radius-card: 1.7rem;
-  --title-transform: none;
-  --title-spacing: 0;
+  --panel-stroke: #e1e5ea;
+  --radius-card: 32px;
   --clock-size: 60px;
-  --clock-weight: 430;
-  --widget-title-size: 1rem;
-  --widget-title-color: var(--ink-soft);
+  --clock-weight: 400;
   --body-letter-spacing: -0.01em;
   --heading-icon-size: 2.25rem;
   --heading-icon-color: var(--surface);
   --heading-icon-bg: #4285f4;
   --heading-icon-border: rgba(66, 133, 244, 0.22);
   --heading-icon-radius: 999px;
-  --heading-icon-shadow: 0 10px 22px rgba(66, 133, 244, 0.16);
-  --item-shadow: 0 10px 20px rgba(15, 23, 42, 0.08);
 
   /* Widget identity colors: which card this is. Kept out of the red/amber/emerald
      family so a widget's own color never reads as a status signal (see Traffic,
      which uses that family for line status badges). */
-  --identity-weather-border: #5b8def;
   --identity-weather-icon: #1a73e8;
   --identity-weather-icon-bg: #e8f0fe;
   --identity-weather-icon-border: #d2e3fc;
@@ -108,7 +118,6 @@
   --identity-calendar-icon-bg: #eeecfd;
   --identity-calendar-icon-border: #ddd8fb;
 
-  --identity-news-border: #2f9e8f;
   --identity-news-icon: #12766a;
   --identity-news-icon-bg: #e1f5f2;
   --identity-news-icon-border: #c9ebe6;
@@ -118,19 +127,18 @@
   --identity-traffic-icon-bg: #eef2f7;
   --identity-traffic-icon-border: #e2e8f0;
 
-  --identity-stocks-border: #b45f7a;
   --identity-stocks-icon: #9d3f5c;
   --identity-stocks-icon-bg: #fbe9ee;
   --identity-stocks-icon-border: #f3d3dd;
 
-  --identity-petphoto-border: #ec7fa3;
   --identity-petphoto-icon: #be185d;
   --identity-petphoto-icon-bg: #fce7f3;
   --identity-petphoto-icon-border: #f9d0e3;
 
   color: var(--ink);
   background: var(--app);
-  font-family: "Google Sans", "Product Sans", "Noto Sans JP", "Noto Sans", "Roboto", "Aptos", "Segoe UI Variable", "Yu Gothic UI", sans-serif;
+  font-family: "Google Sans Flex", "Noto Sans JP", "Noto Sans CJK JP", sans-serif;
+  font-variant-numeric: tabular-nums;
   font-weight: 400;
   font-synthesis: none;
   line-height: 1.5;
@@ -142,48 +150,49 @@
 :root[data-theme="dark"] {
   color-scheme: dark;
 
-  --app: #0b1120;
-  --surface: #121b2e;
-  --surface-sunken: #182238;
-  --surface-raised: #1f2a42;
-  --control: #243049;
-  --media: #0a0f1c;
-  --line: #2b3852;
-  --line-strong: #3b4a66;
+  --app: #131314;
+  --surface: #1e1f20;
+  --surface-sunken: #2a2c2e;
+  --surface-raised: #333537;
+  --control: #333537;
+  --media: #1e1f20;
+  --line: #3c4043;
+  --line-strong: #5f6368;
 
-  --ink: #e5eaf2;
-  --ink-soft: #c3cddb;
-  --ink-muted: #9aa8bd;
+  --ink: #e3e3e3;
+  --ink-soft: #c4c7c5;
+  --ink-muted: #a9adb0;
 
-  --accent: #8ab4f8;
-  --accent-soft: #1e3358;
-  --accent-strong: #5b8def;
+  --accent: #a8c7fa;
+  --accent-soft: #1f3a68;
+  --accent-strong: #a8c7fa;
+  --on-accent: #062e6f;
 
-  --temp-high: #fb923c;
-  --temp-low: #38bdf8;
-  --rain: #7dd3fc;
+  --temp-high: #ffb68e;
+  --temp-low: #a8c7fa;
+  --rain: #a8c7fa;
 
-  --ok: #6ee7b7;
-  --ok-soft: #0f3b30;
-  --ok-bar: #34d399;
-  --warn: #fcd34d;
-  --warn-soft: #3d3112;
-  --warn-bar: #f59e0b;
-  --alert: #fca5a5;
-  --alert-soft: #461d24;
-  --alert-bar: #f87171;
-  --neutral: #cbd5e1;
-  --neutral-soft: #2a3650;
-  --neutral-bar: #94a3b8;
+  --ok: #8fd8a0;
+  --ok-soft: #0f3d1f;
+  --ok-bar: #8fd8a0;
+  --warn: #ffdf99;
+  --warn-soft: #4a3800;
+  --warn-bar: #f2b84b;
+  --warn-fill: #5a4300;
+  --on-warn-fill: #ffdf99;
+  --alert: #f2b8b5;
+  --alert-soft: #601410;
+  --alert-bar: #f2b8b5;
+  --alert-fill: #f2b8b5;
+  --on-alert-fill: #601410;
+  --neutral: #c4c7c5;
+  --neutral-soft: #3c4043;
+  --neutral-bar: #8e9399;
+  --neutral-fill: #333537;
+  --on-neutral-fill: #c4c7c5;
 
-  /* The warm corner glow turns muddy on the dark header, so dark keeps only the blue edge. */
-  --header-glow: linear-gradient(90deg, rgba(138, 180, 248, 0.08), transparent 26%);
-  --accent-border: rgba(138, 180, 248, 0.42);
-  --panel-stroke: rgba(148, 163, 184, 0.24);
-  --panel-shadow: 0 20px 48px rgba(2, 6, 17, 0.6);
-  --item-shadow: 0 10px 20px rgba(2, 6, 17, 0.35);
+  --panel-stroke: #3c4043;
 
-  --identity-weather-border: #6f9ff5;
   --identity-weather-icon: #a5c5fa;
   --identity-weather-icon-bg: rgba(138, 180, 248, 0.16);
   --identity-weather-icon-border: rgba(138, 180, 248, 0.34);
@@ -193,7 +202,6 @@
   --identity-calendar-icon-bg: rgba(167, 157, 240, 0.16);
   --identity-calendar-icon-border: rgba(167, 157, 240, 0.34);
 
-  --identity-news-border: #3fb3a2;
   --identity-news-icon: #7cdccd;
   --identity-news-icon-bg: rgba(63, 179, 162, 0.15);
   --identity-news-icon-border: rgba(63, 179, 162, 0.34);
@@ -203,12 +211,10 @@
   --identity-traffic-icon-bg: rgba(148, 163, 184, 0.14);
   --identity-traffic-icon-border: rgba(148, 163, 184, 0.32);
 
-  --identity-stocks-border: #c77b93;
   --identity-stocks-icon: #f0a8bd;
   --identity-stocks-icon-bg: rgba(199, 123, 147, 0.16);
   --identity-stocks-icon-border: rgba(199, 123, 147, 0.34);
 
-  --identity-petphoto-border: #ef8fb1;
   --identity-petphoto-icon: #f6accb;
   --identity-petphoto-icon-bg: rgba(236, 127, 163, 0.15);
   --identity-petphoto-icon-border: rgba(236, 127, 163, 0.34);
@@ -231,66 +237,85 @@ body {
 }
 
 .dashboard-grid {
-  grid-template-columns: repeat(12, minmax(0, 1fr));
-  grid-template-rows: 14fr 48fr 38fr;
-  grid-template-areas:
-    "header header header header header header header header header header header header"
-    "weather weather weather weather weather traffic traffic traffic traffic calendar calendar calendar"
-    "weather weather weather weather weather pet pet pet pet news news news";
-  gap: 1rem;
-  max-width: 1520px;
+  display: grid;
+  height: 100vh;
 }
 
-.dashboard-grid:has(.widget-slot.is-detail) {
-  grid-template-columns: 1fr;
+/* The two columns break at different heights (the left at the traffic row, the right below the photo), so the
+   gaps are rows of their own and each area names the lines it spans. */
+.dashboard-grid.is-home {
+  grid-template-columns: minmax(0, 1fr) 420px;
+  grid-template-rows:
+    [top] 232px 16px 312px [photo-end] 16px [calendar] 28px [weather-end] 16px
+    [traffic] minmax(0, 1fr) [traffic-end] 16px [news] 104px [bottom];
+  column-gap: 16px;
+  max-width: 1524px;
+  padding: 32px;
+}
+
+.dashboard-grid.is-detail {
+  grid-template-columns: minmax(0, 1fr);
   grid-template-rows: 14fr 86fr;
   grid-template-areas:
     "header"
     "detail";
-  max-width: 1500px;
+  gap: 1rem;
+  max-width: 1532px;
+  padding: 1rem;
 }
 
 .dashboard-header {
-  position: relative;
   grid-area: header;
   overflow: hidden;
-  color: var(--ink);
 }
 
-.dashboard-header::before {
-  position: absolute;
-  inset: 0;
+/* Lies over the weather slot, which spans the same rows to put the current weather beside the clock. */
+.home-header {
+  z-index: 20;
+  display: flex;
+  grid-row: top / span 1;
+  grid-column: 1;
+  align-items: flex-start;
+  justify-content: space-between;
+  padding-left: 16px;
   pointer-events: none;
-  content: "";
-  background: var(--header-glow);
 }
 
-.dashboard-header > div {
-  position: relative;
+.home-header > * {
+  pointer-events: auto;
 }
 
-.widget-weather {
-  grid-area: weather;
+.home-figure {
+  padding-top: 14px;
+  font-size: 176px;
+  line-height: 0.82;
+  letter-spacing: -0.045em;
+  white-space: nowrap;
 }
 
-.widget-calendar {
-  grid-area: calendar;
+.is-home > .widget-weather {
+  grid-row: top / weather-end;
+  grid-column: 1;
 }
 
-.widget-stocks {
-  grid-area: stocks;
+.is-home > .widget-traffic {
+  grid-row: traffic / traffic-end;
+  grid-column: 1;
 }
 
-.widget-traffic {
-  grid-area: traffic;
+.is-home > .widget-news {
+  grid-row: news / bottom;
+  grid-column: 1;
 }
 
-.widget-news {
-  grid-area: news;
+.is-home > .widget-petPhoto {
+  grid-row: top / photo-end;
+  grid-column: 2;
 }
 
-.widget-petPhoto {
-  grid-area: pet;
+.is-home > .widget-calendar {
+  grid-row: calendar / bottom;
+  grid-column: 2;
 }
 
 .widget-slot.is-detail {
@@ -317,13 +342,8 @@ body {
 }
 
 .widget-detail-touch-target:focus-visible {
-  outline: 3px solid rgba(66, 133, 244, 0.72);
+  outline: 3px solid var(--accent);
   outline-offset: 3px;
-}
-
-.widget-touch-wrapper.can-open-detail:has(.widget-detail-touch-target:is(:hover, :focus-visible)) .widget-card {
-  border-color: var(--accent-border);
-  box-shadow: var(--panel-shadow), inset 0 0 0 1px rgba(66, 133, 244, 0.16);
 }
 
 .weather-hourly-scroll {
@@ -350,28 +370,6 @@ body {
   background: color-mix(in srgb, var(--ink-muted) 38%, transparent);
 }
 
-.app-title,
-.status-label,
-.widget-card > div:first-child > p:first-child {
-  color: var(--widget-title-color);
-  font-size: var(--widget-title-size);
-  letter-spacing: var(--title-spacing);
-  text-transform: var(--title-transform);
-}
-
-.app-title::before {
-  margin-right: 0.55rem;
-  color: #4285f4;
-  content: "Home";
-  font-weight: 700;
-}
-
-.app-title::after {
-  margin-left: 0.55rem;
-  color: var(--ink-muted);
-  content: "display";
-}
-
 .app-clock {
   color: var(--ink);
   font-size: var(--clock-size);
@@ -379,25 +377,9 @@ body {
   letter-spacing: -0.04em;
 }
 
-.status-pill {
-  position: relative;
-}
-
 .widget-card {
   position: relative;
   color: var(--ink);
-}
-
-.widget-card::before {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  content: "";
-  background: linear-gradient(180deg, rgba(66, 133, 244, 0.035), transparent 28%);
-}
-
-.widget-card > * {
-  position: relative;
 }
 
 .widget-heading-icon {
@@ -410,7 +392,6 @@ body {
   background: var(--heading-icon-bg);
   border: 1px solid var(--heading-icon-border);
   border-radius: var(--heading-icon-radius);
-  box-shadow: var(--heading-icon-shadow);
 }
 
 .material-symbol-icon {
@@ -430,32 +411,10 @@ body {
 .weather-metric {
   background: var(--surface-sunken);
   border-color: var(--line);
-  box-shadow: var(--item-shadow);
 }
 
-.widget-weather .widget-card {
+.widget-weather.is-detail .widget-card {
   padding: 2rem;
-  border-top: 5px solid var(--identity-weather-border);
-}
-
-.widget-calendar .widget-card {
-  border-top: 5px solid var(--identity-calendar-border);
-}
-
-.widget-news .widget-card {
-  border-top: 5px solid var(--identity-news-border);
-}
-
-.widget-stocks .widget-card {
-  border-top: 5px solid var(--identity-stocks-border);
-}
-
-.widget-traffic .widget-card {
-  border-top: 5px solid var(--identity-traffic-border);
-}
-
-.widget-petPhoto .widget-card {
-  border-top: 5px solid var(--identity-petphoto-border);
 }
 
 .widget-weather .widget-heading-icon {
@@ -500,7 +459,6 @@ body {
 .widget-calendar .calendar-detail-next {
   background: var(--identity-calendar-icon-bg);
   border-color: var(--identity-calendar-border);
-  box-shadow: var(--item-shadow);
 }
 
 .widget-calendar .calendar-detail-summary {
@@ -511,7 +469,6 @@ body {
 .widget-traffic .traffic-detail-impact {
   background: var(--identity-traffic-icon-bg);
   border-color: var(--identity-traffic-border);
-  box-shadow: var(--item-shadow);
 }
 
 .widget-traffic .traffic-detail-summary {
@@ -519,20 +476,11 @@ body {
   box-shadow: none;
 }
 
-.widget-traffic .traffic-card-compact {
-  padding: 1rem;
-}
-
 .widget-traffic .traffic-detail-card {
   padding: 1.25rem;
 }
 
-.widget-weather .text-5xl {
-  font-size: 6rem;
-  font-weight: 420;
-}
-
 .home-command:focus-visible {
-  outline: 3px solid rgba(66, 133, 244, 0.72);
+  outline: 3px solid var(--accent);
   outline-offset: 3px;
 }
